@@ -21,6 +21,9 @@
 .report-paper th,.report-paper td { border: 1px solid #111; padding: 6px 8px; line-height: 1.3; }
 .report-paper tbody th { text-align: left; font-weight: 400; width: 70%; }
 .report-paper td { font-weight: 700; text-align: center; }
+.report-paper .report-with-extra tbody th { width: 65%; }
+.report-paper .report-with-extra thead th:nth-child(2) { width: 23%; }
+.report-paper .report-with-extra thead th:nth-child(3) { width: 12%; white-space: nowrap; }
 .report-signatures { display: grid; grid-template-columns: 1fr 1fr; gap: 45px; margin-top: 145px; text-align: center; break-inside: avoid; }
 .report-signatures>div { border-top: 1px solid #111; padding-top: 6px; }
 .report-signatures p { margin: 0 0 4px; }

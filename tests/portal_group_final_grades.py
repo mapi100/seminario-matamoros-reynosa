@@ -44,11 +44,11 @@ def sample():
 
 async def fixture(browser, role='control_escolar', mobile=False):
     context, page, state, individual = await kardex.fixture(browser, role=role, mobile=mobile)
-    data = {'calls': [], 'writes': [], 'snapshot': sample(), 'conflict': False, 'deny': False}
+    data = {'calls': [], 'writes': [], 'detail_writes': [], 'snapshot': sample(), 'conflict': False, 'deny': False}
     async def api(route):
         uri = urlparse(route.request.url).path
         resource = uri.rsplit('/', 1)[-1]
-        if resource not in ['portal_group_final_grades_read', 'portal_group_final_grades_save']:
+        if resource not in ['portal_group_final_grades_read', 'portal_group_final_grades_save', 'portal_group_final_detail_save']:
             return await route.fallback()
         headers = {'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Content-Type': 'application/json'}
         if route.request.method == 'OPTIONS':
@@ -60,6 +60,13 @@ async def fixture(browser, role='control_escolar', mobile=False):
         if data['deny']:
             state['profile']['role'] = 'professor'
             return await reply({'code': '42501', 'message': 'Acceso revocado'}, 403)
+        if resource == 'portal_group_final_detail_save':
+            assert args['p_token'] == data['snapshot']['token']
+            data['detail_writes'].append(args)
+            cell = next(x for x in data['snapshot']['cells'] if x['enrollment_id'] == args['p_enrollment'])
+            extra = args['p_extra_score']
+            cell.update(observation=args['p_observation'], extra_score=None if extra is None else min(extra, 70))
+            return await reply({'saved': True, 'snapshot': data['snapshot']})
         if resource.endswith('_save'):
             data['writes'].append(args)
             if data['conflict']:
@@ -238,6 +245,42 @@ async def main():
         assert not data['writes'] and not state['errors'], (data['writes'], state['errors'])
         print('PASS tabla móvil, descarte explícito de edición y exportación bloqueada al revocar acceso', flush=True)
         await context.close()
+
+        context, page, state, _, data = await fixture(browser)
+        for cell in data['snapshot']['cells']:
+            cell.update(extra_score=None, observation='')
+        data['snapshot']['cells'][0]['score'] = 50
+        await open_group(page)
+        panel = page.locator('#groupFinalDetail')
+        await page.get_by_role('button', name='Ver observaciones de Seminarista Alfa en Catecismo I').click()
+        await expect(panel).to_contain_text('Extraordinario y observaciones')
+        await panel.get_by_role('spinbutton', name='Extraordinario').fill('10')
+        await expect(panel).to_contain_text('Se registrará 7.0')
+        await panel.get_by_role('textbox', name='Observaciones').fill('=Observación privada')
+        await expect(page.locator('#groupFinalExcel')).to_be_disabled()
+        await panel.get_by_role('button', name='Guardar cambios').click()
+        await expect(panel).to_be_hidden()
+        assert data['detail_writes'][0]['p_extra_score'] == 100
+        await page.get_by_role('button', name='Ver observaciones de Seminarista Alfa en Catecismo I').click()
+        await expect(panel.get_by_role('spinbutton', name='Extraordinario')).to_have_value('7.0')
+        await page.get_by_role('button', name='Ver observaciones de =2+3 en Introducción a la Biblia').click()
+        await expect(panel).to_contain_text('8.0')
+        await expect(panel.get_by_role('spinbutton', name='Extraordinario')).to_have_count(0)
+        await page.get_by_role('button', name='Cerrar observaciones').click()
+        async with page.expect_download() as pending:
+            await page.locator('#groupFinalExcel').click()
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / 'extra.xlsx'
+            await (await pending.value).save_as(path)
+            workbook = load_workbook(path)
+            sheet = workbook['Extraordinarios y observaciones']
+            assert list(sheet.values)[2] == ('Seminarista Alfa', '0001', 'Catecismo I', 5, 7, '=Observación privada')
+            assert sheet['F3'].data_type == 's' and sheet['F3'].alignment.wrap_text
+            assert workbook['Calificaciones']['C4'].value == 5
+            workbook.close()
+        assert not data['writes'] and not state['errors'] and not state['route_errors']
+        await context.close()
+        print('PASS panel de extraordinarios y observaciones, aprobado sin Extra y Excel con observaciones literales', flush=True)
 
         for role in ['student', 'professor']:
             context, page, state, _, data = await fixture(browser, role=role)

@@ -90,7 +90,7 @@ async def render(browser,data,path,*,mobile=False):
  average=round(sum(round(r['score']*10) for r in data['snapshot']['rows'])/len(data['snapshot']['rows'])+1e-8)/10
  await expect(page.locator('#reportPrintRoot tfoot')).to_contain_text(f'{average:.1f}')
  for i,row in enumerate(data['snapshot']['rows']):
-  cell=page.locator('#reportPrintRoot tbody tr').nth(i).locator('td')
+  cell=page.locator('#reportPrintRoot tbody tr').nth(i).locator('td').first
   background=await cell.evaluate('e=>getComputedStyle(e).backgroundColor')
   assert (background=='rgb(255, 0, 0)')==(row['score']<=6.9),(row,background)
   assert await page.locator('#reportPrintRoot tbody tr').nth(i).locator('th').evaluate('e=>getComputedStyle(e).backgroundColor')!='rgb(255, 0, 0)'
@@ -117,6 +117,8 @@ async def render(browser,data,path,*,mobile=False):
  assert text.count(data['folio'])==1,text
  assert heading in text,text
  assert code in text and 'PROMEDIO SEMESTRAL' in text,text
+ if any(r.get('extra_score') is not None for r in data['snapshot']['rows']):
+  assert 'EXTRA' in text and 'Observación privada' not in text, text
  assert all(s in text for s in ['Emitida','Escala 0','Mínima aprobatoria 7.0']),text
  assert 'https://' not in text and 'http://' not in text and not re.search(r'\d{1,2}/\d{1,2}/\d{2},\s*\d{1,2}:\d{2}',text),text
  bbox=subprocess.run(['pdftotext','-bbox',str(path),'-'],text=True,capture_output=True,check=True).stdout
@@ -142,6 +144,10 @@ async def main():
    for row,score in zip(data['snapshot']['rows'],[10,10,7,5,6.9]):row['score']=score
    await render(browser,data,OUT/('rojas-'+code+'.pdf'))
    print('PASS',code,'promedio 7.8; rojo solo en 5 y 6.9; 7 aprobatoria; una hoja',flush=True)
+  extra=issued('4T-7',10,stress=True)
+  extra['snapshot']['rows'][0].update(score=5,extra_score=7,observation='Observación privada')
+  await render(browser,extra,OUT/'extraordinario.pdf',mobile=True)
+  print('PASS con Extra, sin comentarios y con promedio ordinario en una hoja',flush=True)
   archived=issued()
   archived['snapshot']['period'].update(id='e81223f1-e12d-4b0a-95fc-6e27f7df4b05',name='Semestre 2026',ends_on='2026-11-30')
   archived['snapshot']['formation']['period_id']=archived['snapshot']['period']['id']
@@ -153,5 +159,5 @@ async def main():
   assert not await page.locator('#reportPrintRoot').count();assert not errors,errors
   await context.close();print('PASS se revalidan permisos antes de imprimir; ninguna impresión si se revocaron')
   await browser.close()
- print('TOTAL 22 escenarios de impresión. PDFs:',OUT)
+ print('TOTAL 23 escenarios de impresión. PDFs:',OUT)
 if __name__=='__main__':asyncio.run(main())

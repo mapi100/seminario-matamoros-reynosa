@@ -17,9 +17,9 @@
     <link rel="stylesheet" href="workspace.css?v=20261101-lotes-1">
     <link rel="stylesheet" href="learning-files.css?v=20261021-aula-1">
     <link rel="stylesheet" href="school-workflow.css?v=20261105-control-1">
-    <link rel="stylesheet" href="report-cards.css?v=20261105-promedio-1">
+    <link rel="stylesheet" href="report-cards.css?v=20261130-extra-1">
     <link rel="stylesheet" href="kardex.css?v=20261022-kardex-1">
-    <link rel="stylesheet" href="group-finals.css?v=20261127-grupos-1">
+    <link rel="stylesheet" href="group-finals.css?v=20261130-extra-1">
     <link rel="stylesheet" href="activity-notices.css?v=20261127-avisos-1">
     <link rel="stylesheet" href="formation.css?v=20261101-grupos-1">
     <link rel="stylesheet" href="formation-groups.css?v=20261101-quitar-1">
@@ -377,6 +377,29 @@
                     <div id="groupFinalSummary" class="group-finals-summary"></div>
                     <p id="groupFinalNotice" class="group-finals-notice" hidden></p>
                     <div id="groupFinalTable" class="group-finals-scroll" role="region" aria-label="Tabla de notas finales" tabindex="0" hidden></div>
+                    <section id="groupFinalDetail" class="group-final-detail" aria-labelledby="groupFinalDetailTitle" hidden>
+                        <div>
+                            <h3 id="groupFinalDetailTitle">Observaciones de la materia</h3>
+                            <p id="groupFinalDetailTarget"></p>
+                            <dl>
+                                <div><dt>Calificación ordinaria</dt><dd id="groupFinalDetailOrdinary"></dd></div>
+                                <div id="groupFinalDetailExtra" hidden>
+                                    <dt>Extraordinario</dt><dd id="groupFinalDetailInput"></dd>
+                                    <small id="groupFinalDetailHint">Máximo en boleta 7.0</small>
+                                </div>
+                            </dl>
+                        </div>
+                        <form id="groupFinalDetailForm">
+                            <label for="groupFinalDetailNote">Observaciones</label>
+                            <textarea id="groupFinalDetailNote" maxlength="1000" rows="2"></textarea>
+                            <div class="group-final-detail-actions">
+                                <small>Observaciones solo para Control Escolar</small>
+                                <button id="groupFinalDetailSave" class="back-link control-create" type="submit">Guardar cambios</button>
+                            </div>
+                            <p id="groupFinalDetailStatus" class="control-message" role="status"></p>
+                        </form>
+                        <div><button id="groupFinalDetailClose" class="back-link" type="button" aria-label="Cerrar observaciones">×</button></div>
+                    </section>
                     <div id="groupFinalReviewBar" class="group-finals-review-bar" hidden>
                         <p id="groupFinalDraftStatus" role="status"></p>
                         <button id="groupFinalCancel" type="button" class="back-link">Cancelar edición</button>
@@ -568,12 +591,13 @@
     <script src="formation-groups.js?v=20261127-seminaristas-1" defer></script>
     <script src="formation.js?v=20261127-seminaristas-1" defer></script>
     <script src="report-period.js?v=20261125-periodo-1" defer></script>
-    <script src="report-pdf.js?v=20261127-grupos-1" defer></script>
+    <script src="report-pdf.js?v=20261130-extra-1" defer></script>
     <script src="report-batch.js?v=20261127-seminaristas-1" defer></script>
     <script src="school-finals.js?v=20261127-seminaristas-1" defer></script>
-    <script src="report-cards.js?v=20261127-seminaristas-1" defer></script>
-    <script src="grade-workbook.js?v=20261127-grupos-1" defer></script>
-    <script src="group-finals.js?v=20261128-pendientes-1" defer></script>
+    <script src="report-cards.js?v=20261130-extra-1" defer></script>
+    <script src="grade-workbook.js?v=20261130-extra-1" defer></script>
+    <script src="extraordinary-grades.js?v=20261130-extra-1" defer></script>
+    <script src="group-finals.js?v=20261130-extra-1" defer></script>
     <script src="kardex.js?v=20261127-seminaristas-1" defer></script>
     <script src="personal-files.js?v=20261127-seminaristas-1" defer></script>
     <script src="personal-record.js?v=20261127-seminaristas-1" defer></script>
@@ -581,8 +605,8 @@
     <script src="management.js?v=20261127-avisos-1" defer></script>
     <script src="control.js?v=20261101-organizer-1" defer></script>
     <script src="learning-files.js?v=20261127-seminaristas-1" defer></script>
-    <script src="category-grades.js?v=20261127-seminaristas-1" defer></script>
-    <script src="weighted-grades.js?v=20261127-seminaristas-1" defer></script>
+    <script src="category-grades.js?v=20261130-extra-1" defer></script>
+    <script src="weighted-grades.js?v=20261130-extra-1" defer></script>
     <script src="learning.js?v=20261127-seminaristas-1" defer></script>
     <script src="workspace.js?v=20261127-grupos-1" defer></script>
     <script src="panel.js?v=20261127-avisos-1" defer></script>

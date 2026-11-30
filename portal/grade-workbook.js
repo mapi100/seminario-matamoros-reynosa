@@ -48,7 +48,7 @@
                     return '<c r="' + ref + '" s="' + style + '"><v>' + value + '</v></c>';
                 }
                 // Texto literal incluso cuando un nombre empieza con =, +, - o @.
-                return '<c r="' + ref + '" s="' + (heading ? 1 : 0) +
+                return '<c r="' + ref + '" s="' + (heading ? 1 : i === sheet.wrapColumn ? 4 : 0) +
                     '" t="inlineStr"><is><t xml:space="preserve">' + escapeXml(value) + '</t></is></c>';
             }).join("");
             return '<row r="' + number + '">' + cells + '</row>';
@@ -69,10 +69,11 @@
         '<fill><patternFill patternType="solid"><fgColor rgb="FFFFE8EA"/><bgColor indexed="64"/></patternFill></fill></fills>' +
         '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>' +
         '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
-        '<cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
+        '<cellXfs count="5"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
         '<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment wrapText="1"/></xf>' +
         '<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>' +
-        '<xf numFmtId="164" fontId="2" fillId="3" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1"/></cellXfs>' +
+        '<xf numFmtId="164" fontId="2" fillId="3" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1"/>' +
+        '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf></cellXfs>' +
         '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
 
     function create(sheets) {

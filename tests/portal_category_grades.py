@@ -99,6 +99,35 @@ async def main():
   await p.keyboard.press('Escape');state['gate']=asyncio.Event();state['started'].clear();await p.get_by_role('button',name='Actualizar libro',exact=True).click();await state['started'].wait();await p.evaluate("location.hash='inicio'");state['gate'].set();await expect(p.locator('#learningRoot')).to_be_empty()
   await done(c,s,d,'Conflicto no se reenvía; navegar descarta respuestas tardías')
 
+  c,p,s,d,state=await fixture(b,configured=True)
+  student=state['book']['students'][0]
+  student.update(final_score=50,extra_score=None,extra_token='d'*32)
+  calls=[]
+  async def extra_api(route):
+   if not route.request.url.endswith('/portal_course_extraordinary_save'):
+    return await route.fallback()
+   headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Content-Type':'application/json'}
+   if route.request.method=='OPTIONS':return await route.fulfill(status=204,headers=headers)
+   args=route.request.post_data_json
+   calls.append(args)
+   await route.fulfill(status=200,headers=headers,json={'saved':True,'items':[
+    {'enrollment_id':student['enrollment_id'],'token':'e'*32,'score':70}]})
+  await c.route(h.API+'/**',extra_api)
+  await p.get_by_role('button',name='Actualizar libro').click()
+  extra=p.get_by_role('spinbutton',name='Nota del examen extraordinario de Seminarista de prueba')
+  await expect(extra).to_be_visible()
+  tasks=p.get_by_role('spinbutton',name='Tareas de Seminarista de prueba')
+  await tasks.fill('5.0')
+  await extra.fill('10.0')
+  await expect(p.get_by_text('Se registrará 7.0')).to_be_visible()
+  await p.get_by_role('button',name='Guardar extraordinarios').click()
+  await expect(extra).to_have_value('7.0')
+  await expect(tasks).to_have_value('5.0')
+  await expect(p.locator('.ordinary-grade-failed')).to_have_text('5.0')
+  assert calls==[{'p_course':l.COURSE,'p_items':[{'enrollment_id':student['enrollment_id'],'token':'d'*32,'score':100}]}]
+  assert not state['writes']
+  await done(c,s,d,'El profesor registra el Extra sin sobrescribir la nota ordinaria ni los cambios de categorías')
+
   c,p,s,d,state=await fixture(b,'student',configured=True);await expect(p.get_by_role('button',name='Configurar evaluación')).to_have_count(0);assert not state['writes'];await done(c,s,d,'Alumno ve sus categorías y final publicada sin controles docentes')
   await b.close()
  print('PASS',checks,'flujos de captura por categorías')

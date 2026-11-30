@@ -34,7 +34,10 @@
         if (pending && !busy) $("reportIssue").disabled = false;
     }
     function cycle(period) { const year = Number(period.starts_on.slice(0, 4)) - (Number(period.starts_on.slice(5, 7)) < 8 ? 1 : 0); return year + "-" + (year + 1); }
-    function valid(d) { return d?.version === 1 && d.scale === 10 && d.decimals === 1 && d.pass_mark === 7 && uuid.test(d.student?.id) && typeof d.student.full_name === "string" && uuid.test(d.period?.id) && typeof d.cycle === "string" && Array.isArray(d.reasons) && typeof d.ready === "boolean" && Array.isArray(d.rows) && d.rows.length <= 10000 && d.rows.every(r => typeof r.name === "string" && (r.score === null || typeof r.score === "number" && Number.isFinite(r.score) && r.score >= 0 && r.score <= 10)); }
+    function valid(d) { return d?.version === 1 && d.scale === 10 && d.decimals === 1 && d.pass_mark === 7 && uuid.test(d.student?.id) && typeof d.student.full_name === "string" && uuid.test(d.period?.id) && typeof d.cycle === "string" && Array.isArray(d.reasons) && typeof d.ready === "boolean" && Array.isArray(d.rows) && d.rows.length <= 10000 && d.rows.every(r => typeof r.name === "string" &&
+        (r.score === null || typeof r.score === "number" && Number.isFinite(r.score) && r.score >= 0 && r.score <= 10) &&
+        (r.extra_score == null || r.score !== null && r.score < 7 &&
+            typeof r.extra_score === "number" && r.extra_score >= 0 && r.extra_score <= 7)); }
     function fallback() {
         const period = source.periods.find(p => p.id === $("reportPeriod").value), form = source.formation_history?.find(f => f.period_id === period.id);
         const rows = source.rows.filter(r => r.period_id === period.id && r.enrollment_active === true).map(r => ({ ...r, source_score: r.score, score: r.score === null ? null : Number(window.PortalGradeScale.format(r.score)) }));
@@ -100,10 +103,22 @@
         const info = el("div", null, "report-student"), left = el("div"), right = el("div");
         datum(left, "NOMBRE", d.student.full_name); datum(left, "GRUPO", courseCode(d.formation));
         datum(right, "MATRÍCULA", d.student.student_number); datum(right, "SEMESTRE", ordinals[d.formation?.semester]); info.append(left, right); content.append(info);
+        const hasExtra = d.rows.some(r => r.extra_score != null);
         const table = el("table"), head = el("thead"), tr = el("tr"), body = el("tbody");
-        for (const text of ["MATERIAS", "CALIFICACIÓN"]) { const th = el("th", text); th.scope = "col"; tr.append(th); } head.append(tr); table.append(head);
-        for (const r of d.rows) { const row = el("tr"), subject = el("th", r.name); subject.scope = "row"; row.append(subject, scoreCell(r.score)); body.append(row); }
-        const foot=el("tfoot"),summary=el("tr"),label=el("th","PROMEDIO SEMESTRAL");label.scope="row";summary.append(label,scoreCell(average(d.rows)));foot.append(summary);table.append(body,foot); content.append(table); main.append(content); doc.append(main);
+        if (hasExtra) table.classList.add("report-with-extra");
+        const headings = hasExtra ? ["MATERIAS", "CALIFICACIÓN", "EXTRA"] : ["MATERIAS", "CALIFICACIÓN"];
+        for (const text of headings) { const th = el("th", text); th.scope = "col"; tr.append(th); }
+        head.append(tr); table.append(head);
+        for (const r of d.rows) {
+            const row = el("tr"), subject = el("th", r.name);
+            subject.scope = "row"; row.append(subject, scoreCell(r.score));
+            if (hasExtra) row.append(r.extra_score == null ? el("td") : scoreCell(r.extra_score));
+            body.append(row);
+        }
+        const foot = el("tfoot"), summary = el("tr"), label = el("th", "PROMEDIO SEMESTRAL");
+        label.scope = "row"; summary.append(label, scoreCell(average(d.rows)));
+        if (hasExtra) summary.append(el("td"));
+        foot.append(summary); table.append(body, foot); content.append(table); main.append(content); doc.append(main);
         const signatures = el("div", null, "report-signatures");
         for (const [name, role] of [[d.rector_name, "Rector"], [d.prefect_name, "Prefecto de Estudios"]]) { const box = el("div"); box.append(el("p", name || "Nombre y firma"), el("p", role)); signatures.append(box); } doc.append(signatures);
         doc.append(el("footer", issued ? issued.folio + " · Emitida " + new Date(issued.issued_at).toLocaleDateString("es-MX") + " · Escala 0–10 · Mínima aprobatoria 7.0" : "Escala 0–10 · Un decimal · Mínima aprobatoria 7.0"));
