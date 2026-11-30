@@ -129,11 +129,16 @@
             tools.append(btn("Guardar borradores", () => saveGrid(false)), btn("Guardar y publicar notas", () => saveGrid(true), false));
             target.append(text("Captura las notas directamente en la tabla. Los espacios vacíos siguen pendientes. Guardar borradores conserva las notas visibles del seminarista; Guardar y publicar las actualiza."));
         }
-        const body = table(target, ["Seminarista", ...codes.map(c => labels[c]), "Promedio actual publicado", "Vista previa con borradores", "Peso evaluado", "Final publicada", ...data.assignments.map(a => a.title)]);
+        const extras = window.PortalExtraordinaryGrades.course(current.ctx, data.students);
+        const body = table(target, ["Seminarista", ...codes.map(c => labels[c]), "Promedio actual publicado",
+            "Vista previa con borradores", "Peso evaluado", "Final publicada",
+            ...(extras.available ? ["Extraordinario"] : []), ...data.assignments.map(a => a.title)]);
         for (const student of data.students) {
             const row = el("tr"), name = el("th", student.name); name.scope = "row"; row.append(name);
             for (const code of codes) row.append(el("td", score(student.summary.categories?.find(c => c.code === code)?.average)));
-            row.append(el("td", score(student.summary.average)), el("td", score(student.draft_summary.average)), el("td", num(student.summary.coverage) + " %"), el("td", score(student.final_score)));
+            const final = el("td", score(student.final_score));
+            row.append(el("td", score(student.summary.average)), el("td", score(student.draft_summary.average)), el("td", num(student.summary.coverage) + " %"), final);
+            extras.addCell(row, final, student);
             for (const a of data.assignments) {
                 const grade = student.grades.find(g => g.assignment_id === a.id), exempt = student.exemptions.find(e => e.id === a.id), cell = el("td");
                 cell.append(text(exempt ? "Exentada" : "Publicada: " + score(grade?.published_score)), btn("Revisar / calificar", () => assessment(student, a)));
@@ -150,6 +155,7 @@
         if (current.offset) pagination.append(btn("Anterior", () => reload(current.offset - 30)));
         pagination.append(text("Seminaristas " + (data.students.length ? current.offset + 1 : 0) + "–" + (current.offset + data.students.length)));
         if (data.has_more) pagination.append(btn("Siguiente", () => reload(current.offset + 30))); target.append(pagination);
+        extras.addActions(body.closest(".weighted-scroll"), pagination);
     }
     async function render(target, ctx, offset = 0, quick = false) {
         clear(); const token = version; current = { target, ctx, offset, quick }; target.replaceChildren();

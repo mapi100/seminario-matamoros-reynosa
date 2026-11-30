@@ -29,6 +29,7 @@ async def main():
    headings=[p.FALL_HEADING,p.FALL_HEADING,'AGOSTO A NOVIEMBRE 2026']
    for n,d in enumerate(docs):d['id']=f'20000000-0000-4000-8000-{n+200:012d}';d['folio']=f'BOL-2026-TEST-{n}';d['snapshot']['student']['full_name']='José Ángel Peña Ñúñez' if n==0 else d['snapshot']['student']['full_name']
    for row,score in zip(docs[0]['snapshot']['rows'],[10,10,7,5,6.9,10,10,10,10]):row['score']=score
+   docs[1]['snapshot']['rows'][0].update(score=5,extra_score=7,observation='Observación privada')
    async with page.expect_download() as download:
     await page.evaluate('''async docs=>{
       const files=[];
@@ -60,6 +61,8 @@ async def main():
      formation=data['snapshot']['formation'];semester=formation['semester']
      code=('CI' if formation['stage_code']=='introductorio' else str((semester+1)//2)+('F' if formation['stage_code']=='filosofia' else 'T'))+'-'+str(semester)
      assert code in text and 'PROMEDIO SEMESTRAL' in text,text
+     if data is docs[1]:
+      assert 'EXTRA' in text and 'Observación privada' not in text and '8.1' in text,text
      if data is docs[0]:
       assert '8.8' in text,text
       subprocess.run(['pdftoppm','-scale-to','1100','-png','-singlefile',str(pdf),str(folder/'colores')],check=True,capture_output=True)

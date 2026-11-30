@@ -92,7 +92,7 @@ def main():
     h.check('histórico es visible en solo lectura', cells[alumni_enrollment]['score'] == 70 and not cells[alumni_enrollment]['editable'])
     h.check('clase inactiva no editable', cells[inactive_enrollment]['score'] == 91 and not cells[inactive_enrollment]['editable'])
     h.check('datos de borrador personales no viajan en la respuesta', all(
-        set(cell) == {'enrollment_id', 'student_id', 'course_id', 'score', 'editable', 'requires_reason'}
+        set(cell) == {'enrollment_id', 'student_id', 'course_id', 'score', 'editable', 'requires_reason', 'extra_score', 'observation'}
         for cell in snap['cells']
     ))
     h.check('periodo nuevo sin grupo devuelve listas vacías', read(fixture.T3, None)['snapshot'] is None)

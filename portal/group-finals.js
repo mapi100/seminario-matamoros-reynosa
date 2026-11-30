@@ -9,8 +9,9 @@
     const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
     const groupCode = /^(CI-[12]|[1-3]F-[1-6]|[1-4]T-[1-8])$/;
     const scale = window.PortalGradeScale;
+    const extras = window.PortalExtraordinaryGrades;
     const minimum = scale.minimum * 10;
-    let access, catalog, model, controller, dialog, downloadUrl;
+    let access, catalog, model, controller, dialog, detail, downloadUrl;
     let generation = 0, editing = false, busy = false, saving = false;
 
     function node(tag, text, className) {
@@ -66,6 +67,7 @@
     }
 
     function clearSheet() {
+        closeDetail();
         model = undefined;
         editing = false;
         draftValues.clear();
@@ -131,6 +133,11 @@
                 student.cells.has(course.id) || (cell.score !== null && !scale.valid(cell.score)) ||
                 cell.editable !== (student.editable && course.active) || typeof cell.requires_reason !== "boolean") {
                 throw new Error("Calificación inválida");
+            }
+            if (Object.hasOwn(cell, "observation") && (typeof cell.observation !== "string" ||
+                cell.observation.length > 2000 || !extras.scoreValid(cell.extra_score) ||
+                (cell.extra_score !== null && !extras.eligible(cell.score)))) {
+                throw new Error("Observación o extraordinario inválido");
             }
             student.cells.set(course.id, cell);
             cellIndex.set(cell.enrollment_id, { cell, student, course });
@@ -204,7 +211,122 @@
     }
 
     function canLeave() {
-        return !saving && (draftValues.size === 0 || window.confirm("Hay notas sin publicar. ¿Deseas descartar esos cambios?"));
+        return !saving && (draftValues.size === 0 || window.confirm("Hay notas sin publicar. ¿Deseas descartar esos cambios?"))
+            && canDiscardDetail();
+    }
+
+    function detailChanged() {
+        if (!detail?.cell.editable) return false;
+        return $("groupFinalDetailNote").value !== detail.cell.observation ||
+            Boolean(detail.input && (!detail.input.validity.valid || detail.input.value !== detail.original));
+    }
+
+    function canDiscardDetail() {
+        return !detailChanged() || window.confirm("Hay cambios sin guardar en esta observación o extraordinario. ¿Deseas descartarlos?");
+    }
+
+    function closeDetail(focus = false) {
+        if (detail) {
+            detail.trigger.setAttribute("aria-expanded", "false");
+            detail.trigger.closest("td").classList.remove("group-grade-detail-selected");
+            if (focus) detail.trigger.focus();
+        }
+        detail = undefined;
+        $("groupFinalDetail").hidden = true;
+        $("groupFinalDetailNote").value = "";
+        $("groupFinalDetailInput").replaceChildren();
+        $("groupFinalDetailStatus").textContent = "";
+    }
+
+    function syncDetail() {
+        if (!detail) return;
+        const { input, cell, blocked } = detail;
+        const locked = busy || blocked || !cell.editable;
+        $("groupFinalDetailSave").disabled = locked || !detailChanged();
+        $("groupFinalDetailSave").hidden = !cell.editable;
+        $("groupFinalDetailNote").readOnly = locked;
+        $("groupFinalDetailClose").disabled = busy;
+        if (input) {
+            input.disabled = locked;
+            $("groupFinalDetailHint").textContent = input.valueAsNumber > scale.minimum
+                ? "Se registrará 7.0" : "Máximo en boleta 7.0";
+        }
+    }
+
+    function showDetail(cell, student, course, trigger) {
+        if (busy || !canDiscardDetail()) return;
+        const toggle = trigger === detail?.trigger;
+        closeDetail(toggle);
+        if (toggle) { sync(); return; }
+
+        const eligible = extras.eligible(cell.score);
+        const input = eligible ? extras.number("Extraordinario", cell.extra_score) : null;
+        detail = { cell, trigger, input, original: input?.value };
+        trigger.setAttribute("aria-expanded", "true");
+        trigger.closest("td").classList.add("group-grade-detail-selected");
+        $("groupFinalDetailTitle").textContent = eligible ? "Extraordinario y observaciones" : "Observaciones de la materia";
+        $("groupFinalDetailTarget").textContent = student.name + " · " + course.name;
+        $("groupFinalDetailOrdinary").textContent = formatScore(cell.score);
+        $("groupFinalDetailOrdinary").classList.toggle("ordinary-grade-failed", eligible);
+        $("groupFinalDetailNote").value = cell.observation;
+        $("groupFinalDetailExtra").hidden = !eligible;
+        if (input) {
+            input.setAttribute("aria-describedby", "groupFinalDetailHint");
+            $("groupFinalDetailInput").append(input);
+            input.addEventListener("input", sync);
+        }
+        $("groupFinalDetail").hidden = false;
+        sync();
+        $("groupFinalDetailTitle").tabIndex = -1;
+        $("groupFinalDetailTitle").focus({ preventScroll: true });
+        $("groupFinalDetail").scrollIntoView({ block: "nearest" });
+    }
+
+    async function saveDetail() {
+        if (!detailChanged() || busy || detail.blocked) return;
+        const { cell, input } = detail;
+        const note = $("groupFinalDetailNote").value.trim();
+        const scope = selectedScope();
+        const version = generation;
+        const outcome = $("groupFinalDetailStatus");
+        let score;
+        try {
+            score = input ? extras.value(input) : null;
+        } catch (error) {
+            outcome.className = "control-message error";
+            outcome.textContent = error.message;
+            input.focus();
+            return;
+        }
+        busy = saving = true;
+        sync();
+        outcome.className = "control-message";
+        outcome.textContent = "Guardando cambios…";
+        try {
+            const result = await rpc("portal_group_final_detail_save", {
+                ...scope, p_token: model.snapshot.token, p_enrollment: cell.enrollment_id,
+                p_extra_score: score, p_observation: note
+            });
+            if (generation !== version) return;
+            const updated = snapshotModel(result.snapshot, scope.p_period, scope.p_group);
+            const savedCell = updated.cells.get(cell.enrollment_id)?.cell;
+            if (result.saved !== true || savedCell?.extra_score !== extras.registeredScore(score) ||
+                savedCell.observation !== note || savedCell.score !== cell.score) throw new Error("Guardado sin confirmar");
+            model = updated;
+            draw();
+            $("group-detail-" + cell.enrollment_id)?.focus({ preventScroll: true });
+            status("Cambios guardados.", "success");
+        } catch (error) {
+            if (version !== generation || checkAccess(error)) return;
+            detail.blocked = !["22023"].includes(error?.code);
+            outcome.className = "control-message error";
+            outcome.textContent = errorText(error);
+        } finally {
+            if (version === generation) {
+                busy = saving = false;
+                sync();
+            }
+        }
     }
 
     function selectedScope() {
@@ -265,8 +387,8 @@
         periodSelect.disabled = busy || !catalog?.periods.length;
         groupSelect.disabled = busy || !catalog?.groups.length;
         $("groupFinalRefresh").disabled = busy;
-        $("groupFinalExcel").disabled = busy || editing || !group || !model.students.length;
-        $("groupFinalEdit").disabled = busy || editing || !group || !Array.from(model.cells.values()).some(c => c.cell.editable);
+        $("groupFinalExcel").disabled = busy || editing || detailChanged() || !group || !model.students.length;
+        $("groupFinalEdit").disabled = busy || editing || detailChanged() || !group || !Array.from(model.cells.values()).some(c => c.cell.editable);
         $("groupFinalEdit").setAttribute("aria-pressed", String(editing));
         $("groupFinalEdit").textContent = editing ? "Editando finales" : "Editar finales";
         $("groupFinalReviewBar").hidden = !editing;
@@ -277,6 +399,7 @@
             : changes.length ? changes.length + (changes.length === 1 ? " cambio sin publicar" : " cambios sin publicar")
             : "Captura una nota o borra el número para dejarla pendiente.";
         $("groupFinalReview").disabled = busy || !changes.length || changes.length > 500 || invalid;
+        syncDetail();
     }
 
     function headingCell(text, scope) {
@@ -322,6 +445,7 @@
 
     function draw() {
         if (!model) return;
+        closeDetail();
         const summary = $("groupFinalSummary");
         const notices = [];
         if (model.snapshot.outside_count > 0) {
@@ -387,6 +511,19 @@
                 } else {
                     td.classList.toggle("group-grade-failed", cell.score < minimum);
                     td.textContent = formatScore(cell.score);
+                }
+                if (cell && !editing && Object.hasOwn(cell, "observation")) {
+                    const trigger = button("", () => showDetail(cell, student, course, trigger));
+                    trigger.id = "group-detail-" + cell.enrollment_id;
+                    trigger.className = "group-grade-detail-toggle";
+                    trigger.dataset.noted = String(Boolean(cell.observation) || cell.extra_score !== null);
+                    trigger.setAttribute("aria-expanded", "false");
+                    trigger.setAttribute("aria-controls", "groupFinalDetail");
+                    trigger.setAttribute("aria-label", "Ver observaciones de " + student.name + " en " + course.name);
+                    trigger.title = "Ver observaciones";
+                    if (cell.extra_score !== null) trigger.title += " · Extra " + scale.format(cell.extra_score);
+                    trigger.append(node("span", null, "group-grade-detail-icon"));
+                    td.append(trigger);
                 }
             }
             row.insertCell().textContent = formatAverage(student.average);
@@ -548,14 +685,33 @@
             const stats = counts(course.scores);
             summary.push([course.name, decimal(stats.average), stats.published, stats.passed, stats.failed, stats.pending]);
         }
-        return window.PortalGradeWorkbook.create([
+        const sheets = [
             { name: "Calificaciones", rows: gradeRows, headingRow: 3, freezeColumns: 2, widths: [36, 18, ...model.courses.map(() => 24), 20] },
             { name: "Estadísticas", rows: summary, headingRow: 10, widths: [46, 18, 14, 14, 14, 14] }
-        ]);
+        ];
+        if (Array.from(model.cells.values()).some(({ cell }) => Object.hasOwn(cell, "observation"))) {
+            const rows = [
+                ["Extraordinarios y observaciones", periodName, group],
+                ["Seminarista", "Matrícula", "Materia", "Ordinaria", "Extraordinario", "Observación"]
+            ];
+            for (const student of model.students) {
+                for (const course of model.courses) {
+                    const cell = student.cells.get(course.id);
+                    if (!cell?.observation && cell?.extra_score == null) continue;
+                    const score = cell.score === null ? null : Number(formatScore(cell.score));
+                    rows.push([student.name, student.student_number, course.name, decimal(score, extras.eligible(cell.score)),
+                        cell.extra_score === null ? null : decimal(cell.extra_score / 10, cell.extra_score < minimum),
+                        cell.observation]);
+                }
+            }
+            sheets.push({ name: "Extraordinarios y observaciones", rows, headingRow: 2, freezeColumns: 1,
+                widths: [36, 18, 36, 14, 17, 70], wrapColumn: 5 });
+        }
+        return window.PortalGradeWorkbook.create(sheets);
     }
 
     async function exportExcel() {
-        if (!model || editing || busy) return;
+        if (!model || editing || busy || detailChanged()) return;
         const version = generation;
         const scope = selectedScope();
         busy = true;
@@ -619,8 +775,13 @@
     $("groupFinalCancel").addEventListener("click", () => { if (canLeave()) setEditing(false); });
     $("groupFinalReview").addEventListener("click", review);
     $("groupFinalExcel").addEventListener("click", () => void exportExcel());
+    $("groupFinalDetailNote").addEventListener("input", sync);
+    $("groupFinalDetailForm").addEventListener("submit", event => { event.preventDefault(); void saveDetail(); });
+    $("groupFinalDetailClose").addEventListener("click", () => {
+        if (canDiscardDetail()) { closeDetail(true); sync(); }
+    });
     window.addEventListener("beforeunload", event => {
-        if (saving || draftValues.size > 0) {
+        if (saving || draftValues.size > 0 || detailChanged()) {
             event.preventDefault();
             event.returnValue = "";
         }

@@ -67,19 +67,41 @@
     function render(target,data,ctx){
         clear();target.classList.add("category-book");state={target,data,ctx,rows:[]};const heading=el('div',undefined,'weighted-toolbar');heading.append(el('h2','Calificaciones por categoría'),button('Configurar evaluación',configuration,true),button('Actualizar libro',()=>ctx.refresh()),button('Exportar seminaristas mostrados',ctx.exportCSV));
         const status=el('p','','learning-status');status.setAttribute('role','status');state.status=status;target.replaceChildren(heading,status);
-        if(!data.published){target.append(el('p','Configura los porcentajes para capturar una nota de Tareas, Exámenes, Proyectos y Participación por seminarista. No se requieren actividades.'));return;}
-        target.append(el('p',data.published.categories.map(c=>labels[c.code]+': '+c.weight+' %'+(c.weight===0?' (no cuenta)':'')).join(' · ')),el('p','Escala de 0 a 10. La final se calcula al completar las categorías que cuentan. Vacío significa pendiente; 0 es una nota real. Guardar borrador conserva la final publicada. Revisar y publicar finales confirma las categorías y la final juntas.'));
-        const scroll=el('div',undefined,'learning-table-scroll category-scroll');scroll.tabIndex=0;scroll.setAttribute('aria-label','Calificaciones por categoría; desplázate para ver las columnas');const table=el('table',undefined,'learning-grades-table category-table'),head=el('thead'),hr=el('tr'),body=el('tbody');for(const label of ['Seminarista',...codes.map(c=>labels[c]),'Final calculada','Final publicada']){const th=el('th',label);th.scope='col';hr.append(th);}head.append(hr);table.append(head,body);scroll.append(table);target.append(scroll);
-        for(const student of data.students){const tr=el('tr'),name=el('th',student.name),row={student,inputs:{},original:{}};name.scope='row';tr.append(name);
-            for(const c of codes){const td=el('td');if(!enabled().includes(c)){td.append(el('span','No cuenta','learning-meta'));tr.append(td);continue;}
-                const old=student.category_grades?.find(x=>x.category===c);row.original[c]=old?.score??null;
-                const i=number(labels[c]+' de '+student.name,row.original[c]===null?'':window.PortalGradeScale.format(row.original[c]));i.dataset.category=c;i.dataset.enrollment=student.enrollment_id;td.append(i);row.inputs[c]=i;tr.append(td);}
-            row.calculated=el('td','Pendiente','category-calculated');row.calculated.setAttribute('aria-live','polite');tr.append(row.calculated,el('td',format(student.final_score)));body.append(tr);state.rows.push(row);
-            function sync(){try{row.calculated.textContent=format(average(marks(row)));}catch{row.calculated.textContent='Revisa las notas';}}
-            for(const i of Object.values(row.inputs))i.addEventListener('input',sync);sync();
+        const extras = window.PortalExtraordinaryGrades.course(ctx, data.students);
+        if(!data.published){
+            target.append(el('p','Configura los porcentajes para capturar una nota de Tareas, Exámenes, Proyectos y Participación por seminarista. No se requieren actividades.'));
+            if(!extras.hasEligible)return;
+        }else{
+            target.append(el('p',data.published.categories.map(c=>labels[c.code]+': '+c.weight+' %'+(c.weight===0?' (no cuenta)':'')).join(' · ')),el('p','Escala de 0 a 10. La final se calcula al completar las categorías que cuentan. Vacío significa pendiente; 0 es una nota real. Guardar borrador conserva la final publicada. Revisar y publicar finales confirma las categorías y la final juntas.'));
         }
-        const actions=el('div',undefined,'category-actions');actions.append(button('Guardar borrador',draft),button('Revisar y publicar finales',review,true));target.append(actions);
+        const scroll=el('div',undefined,'learning-table-scroll category-scroll');scroll.tabIndex=0;scroll.setAttribute('aria-label','Calificaciones por categoría; desplázate para ver las columnas');
+        const table=el('table',undefined,'learning-grades-table category-table'),head=el('thead'),hr=el('tr'),body=el('tbody');
+        const headings=['Seminarista',...(data.published?[...codes.map(c=>labels[c]),'Final calculada']:[]),'Final publicada'];
+        if(extras.available)headings.push('Extraordinario');
+        for(const label of headings){const th=el('th',label);th.scope='col';hr.append(th);}
+        head.append(hr);table.append(head,body);scroll.append(table);target.append(scroll);
+        for(const student of data.students){
+            const tr=el('tr'),name=el('th',student.name);name.scope='row';tr.append(name);
+            if(data.published){
+                const row={student,inputs:{},original:{}};
+                for(const c of codes){
+                    const td=el('td');
+                    if(!enabled().includes(c)){td.append(el('span','No cuenta','learning-meta'));tr.append(td);continue;}
+                    const old=student.category_grades?.find(x=>x.category===c);row.original[c]=old?.score??null;
+                    const i=number(labels[c]+' de '+student.name,row.original[c]===null?'':window.PortalGradeScale.format(row.original[c]));
+                    i.dataset.category=c;i.dataset.enrollment=student.enrollment_id;td.append(i);tr.append(td);row.inputs[c]=i;
+                }
+                row.calculated=el('td','Pendiente','category-calculated');row.calculated.setAttribute('aria-live','polite');
+                tr.append(row.calculated);state.rows.push(row);
+                function sync(){try{row.calculated.textContent=format(average(marks(row)));}catch{row.calculated.textContent='Revisa las notas';}}
+                for(const i of Object.values(row.inputs))i.addEventListener('input',sync);sync();
+            }
+            const final=el('td',format(student.final_score));tr.append(final);extras.addCell(tr, final, student);body.append(tr);
+        }
+        const actions=el('div',undefined,'category-actions');target.append(actions);
+        if(data.published)actions.append(button('Guardar borrador',draft),button('Revisar y publicar finales',review,true));
         if(!data.students.length){actions.querySelectorAll('button').forEach(b=>b.disabled=true);target.append(el('p','No hay seminaristas activos inscritos.'));}
+        extras.addActions(scroll, actions);
         const pagination=el('div',undefined,'category-actions');if(ctx.offset)pagination.append(button('Anterior',()=>ctx.refresh(ctx.offset-30)));pagination.append(el('p','Seminaristas '+(data.students.length?ctx.offset+1:0)+'–'+(ctx.offset+data.students.length)));if(data.has_more)pagination.append(button('Siguiente',()=>ctx.refresh(ctx.offset+30)));target.append(pagination);
         const advanced=el('details'),summary=el('summary','Más opciones');advanced.append(summary,el('p','Si necesitas evaluar actividades individuales, puedes conservarlas y usar el libro por actividades.'),button('Evaluar mediante actividades',ctx.configureActivities));target.append(advanced);
     }

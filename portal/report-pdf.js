@@ -23,7 +23,12 @@
     }
     async function pdf(issue) {
         const d=issue?.snapshot;
-        if (!d || d.version!==1 || d.scale!==10 || !Array.isArray(d.rows) || !d.rows.length || d.rows.some(r=>typeof r.name!=="string"||typeof r.score!=="number"||!Number.isFinite(r.score)||r.score<0||r.score>10)) throw new Error("Boleta emitida inválida");
+        if (!d || d.version!==1 || d.scale!==10 || !Array.isArray(d.rows) || !d.rows.length ||
+            d.rows.some(r=>typeof r.name!=="string"||typeof r.score!=="number"||!Number.isFinite(r.score)||r.score<0||r.score>10||
+                (r.extra_score!=null&&(r.score>=7||typeof r.extra_score!=="number"||!Number.isFinite(r.extra_score)||r.extra_score<0||r.extra_score>7)))) {
+            throw new Error("Boleta emitida inválida");
+        }
+        const hasExtra=d.rows.some(r=>r.extra_score!=null);
         const average=Math.round(d.rows.reduce((total,r)=>total+Math.round(r.score*10),0)/d.rows.length)/10;
         const printedRows=[...d.rows,{name:'PROMEDIO SEMESTRAL',score:average,summary:true}];
         await load();
@@ -43,7 +48,7 @@
             const name=split(d.student.full_name,size,235),number=split(d.student.student_number,size,148);
             const infoY=34+(220-34)*scale,infoHeight=(Math.max(name.length,number.length)+1)*13*scale;
             const tableY=infoY+infoHeight+18*scale;
-            const rows=printedRows.map(r=>{const lines=split(r.name,size,352,Boolean(r.summary));return {row:r,lines,height:lines.length*13*scale+padding*2};});
+            const rows=printedRows.map(r=>{const lines=split(r.name,size,hasExtra?306:352,Boolean(r.summary));return {row:r,lines,height:lines.length*13*scale+padding*2};});
             return {scale,size,padding,name,number,infoY,infoHeight,tableY,rows,bottom:tableY+23*scale+rows.reduce((a,r)=>a+r.height,0)};
         }
         let scale=1,plan=layout(scale);
@@ -62,16 +67,27 @@
         text("GRUPO:",42,groupY,plan.size,true);text(courseCode(d.formation),100,groupY,plan.size);
         text("MATRÍCULA:",345,plan.infoY,plan.size,true);text(plan.number,422,plan.infoY,plan.size);
         text("SEMESTRE:",345,plan.infoY+Math.max(1,plan.number.length)*13*scale+3*scale,plan.size,true);text(ordinals[d.formation?.semester]||"",422,plan.infoY+Math.max(1,plan.number.length)*13*scale+3*scale,plan.size);
-        const x=64,width=484,divider=432,header=23*scale;
+        const x=64,width=484,right=x+width,divider=hasExtra?386:432,scoreEnd=hasExtra?492:right,header=23*scale;
         doc.setDrawColor(0);doc.setLineWidth(.5);doc.rect(x,plan.tableY,width,header);doc.line(divider,plan.tableY,divider,plan.tableY+header);
         text("MATERIAS",(x+divider)/2,plan.tableY+15*scale,plan.size,true,"center");
-        text("CALIFICACIÓN",(divider+x+width)/2,plan.tableY+15*scale,plan.size,true,"center");
+        text("CALIFICACIÓN",(divider+scoreEnd)/2,plan.tableY+15*scale,plan.size,true,"center");
+        if(hasExtra){
+            doc.line(scoreEnd,plan.tableY,scoreEnd,plan.tableY+header);
+            text("EXTRA",(scoreEnd+right)/2,plan.tableY+15*scale,plan.size,true,"center");
+        }
         let rowY=plan.tableY+header;
         for(const row of plan.rows){
-            if(row.row.score<=6.9){doc.setFillColor(255,0,0);doc.rect(divider,rowY,x+width-divider,row.height,'F');}
+            if(row.row.score<=6.9){doc.setFillColor(255,0,0);doc.rect(divider,rowY,scoreEnd-divider,row.height,'F');}
+            if(row.row.extra_score!=null&&row.row.extra_score<=6.9){
+                doc.setFillColor(255,0,0);doc.rect(scoreEnd,rowY,right-scoreEnd,row.height,'F');
+            }
             doc.rect(x,rowY,width,row.height);doc.line(divider,rowY,divider,rowY+row.height);
+            if(hasExtra)doc.line(scoreEnd,rowY,scoreEnd,rowY+row.height);
             text(row.lines,x+8,rowY+plan.padding+plan.size,plan.size,Boolean(row.row.summary));
-            text(row.row.score.toFixed(1),(divider+x+width)/2,rowY+row.height/2+plan.size*.35,plan.size,true,"center");rowY+=row.height;
+            const baseline=rowY+row.height/2+plan.size*.35;
+            text(row.row.score.toFixed(1),(divider+scoreEnd)/2,baseline,plan.size,true,"center");
+            if(row.row.extra_score!=null)text(row.row.extra_score.toFixed(1),(scoreEnd+right)/2,baseline,plan.size,true,"center");
+            rowY+=row.height;
         }
         for(let i=0;i<2;i++){
             const left=i===0?42:330,center=left+120;doc.line(left,signatureY,left+240,signatureY);
