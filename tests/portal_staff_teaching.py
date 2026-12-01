@@ -85,9 +85,20 @@ async def main():
         await expect(page.locator('#teachingTitle')).to_have_text('Mis cursos')
         await expect(page.locator('.teaching-card')).to_have_count(5)
         assert await page.locator('#teachingSection').evaluate('(el)=>el.previousElementSibling.id')=='subjectsSection'
+        state['teaching']=[row for row in assignments() if row['academic_periods']['name']!='Ene-May 2027']
+        await page.reload()
+        await expect(page.locator('.teaching-card')).to_have_count(3)
+        await expect(page.locator('#teacherPeriod')).to_be_hidden()
+        await expect(page.locator('#teacherPeriodTabs')).to_be_hidden()
+        await expect(page.locator('#teachingList')).not_to_contain_text('Ene-May 2027')
+        state['teaching']=assignments()
+        await page.reload()
+        await expect(page.locator('.teaching-card')).to_have_count(5)
+        await expect(page.locator('#teacherPeriod')).to_be_visible()
+        await expect(page.locator('#teachingList')).to_contain_text('Ene-May 2027')
         assert not state['errors'] and not state['route_errors'] and not learning['errors']
         await c.close()
-        print('PASS sin asignaciones + error/reintento + cambio de rol sin perder permisos',flush=True)
+        print('PASS sin asignaciones + error/reintento + cambio de rol y selector solo si hay varios periodos',flush=True)
         await browser.close()
 
 

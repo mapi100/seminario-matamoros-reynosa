@@ -132,7 +132,7 @@ async def fixture(browser, *, mobile=False, session=True, profile=None, rows=Non
             elif path in ['/rest/v1/subjects', '/rest/v1/academic_periods']:
                 assert request.method == 'GET', request.method
                 kind = 'subjects' if path.endswith('/subjects') else 'periods'
-                expected_select = 'id,code,name,created_at' if kind == 'subjects' else 'id,name,starts_on,ends_on,created_at'
+                expected_select = 'id,code,name,created_at' if kind == 'subjects' else 'id,name,starts_on,ends_on,created_at,active'
                 expected_order = 'code.asc,id.asc' if kind == 'subjects' else 'starts_on.desc,id.asc'
                 assert query.get('select') == [expected_select], query
                 assert query.get('order') == [expected_order], query
@@ -143,6 +143,10 @@ async def fixture(browser, *, mobile=False, session=True, profile=None, rows=Non
                 status = state['catalog_' + kind + '_status']
                 rows = copy.deepcopy(state['catalog_' + kind])
                 if isinstance(rows, list):
+                    if kind == 'periods':
+                        for row in rows:
+                            if isinstance(row, dict):
+                                row.setdefault('active', True)
                     rows.sort(key=lambda row: row.get('id', ''))
                     rows.sort(key=lambda row: row.get('code', '') if kind == 'subjects' else row.get('starts_on', ''), reverse=kind == 'periods')
                 gate = state['catalog_' + kind + '_gate']

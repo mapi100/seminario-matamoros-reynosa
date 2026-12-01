@@ -13,7 +13,7 @@
     <link rel="stylesheet" href="panel.css">
     <link rel="stylesheet" href="teaching.css">
     <link rel="stylesheet" href="grade-editor.css">
-    <link rel="stylesheet" href="control.css?v=20261022-admin-1">
+    <link rel="stylesheet" href="control.css?v=20261201-periodos-1">
     <link rel="stylesheet" href="workspace.css?v=20261101-lotes-1">
     <link rel="stylesheet" href="learning-files.css?v=20261021-aula-1">
     <link rel="stylesheet" href="school-workflow.css?v=20261105-control-1">
@@ -301,6 +301,10 @@
                 <div class="control-grid">
                     <section class="control-catalog" aria-labelledby="periodTitle">
                         <h3 id="periodTitle">Periodos académicos</h3>
+                        <p class="period-state-help">Los profesores ven sus materias de los periodos activos.</p>
+                        <p id="periodListStatus" class="control-list-status" role="status" aria-live="polite"></p>
+                        <ul id="periodList" class="catalog-list"></ul>
+                        <p id="periodMessage" class="control-message" role="status" aria-live="polite"></p>
                         <form id="periodForm" method="post" aria-busy="false">
                             <label for="periodName">Nombre del periodo</label>
                             <input id="periodName" name="name" maxlength="120" required disabled
@@ -319,9 +323,6 @@
                             </div>
                             <button id="periodCreate" class="back-link control-create" type="submit" disabled>Crear periodo</button>
                         </form>
-                        <p id="periodMessage" class="control-message" role="status" aria-live="polite"></p>
-                        <p id="periodListStatus" class="control-list-status" role="status" aria-live="polite"></p>
-                        <ul id="periodList" class="catalog-list"></ul>
                         <div class="control-actions">
                             <button id="periodRefresh" class="back-link" type="button" disabled>Actualizar lista</button>
                             <button id="periodMore" class="back-link" type="button" hidden>Ver más periodos</button>
@@ -602,13 +603,13 @@
     <script src="personal-files.js?v=20261127-seminaristas-1" defer></script>
     <script src="personal-record.js?v=20261127-seminaristas-1" defer></script>
     <script src="activity-notices.js?v=20261201-publicacion-1" defer></script>
-    <script src="management.js?v=20261127-avisos-1" defer></script>
-    <script src="control.js?v=20261101-organizer-1" defer></script>
+    <script src="management.js?v=20261201-periodos-1" defer></script>
+    <script src="control.js?v=20261201-periodos-1" defer></script>
     <script src="learning-files.js?v=20261127-seminaristas-1" defer></script>
     <script src="category-grades.js?v=20261130-extra-1" defer></script>
     <script src="weighted-grades.js?v=20261130-extra-1" defer></script>
     <script src="learning.js?v=20261127-seminaristas-1" defer></script>
-    <script src="workspace.js?v=20261127-grupos-1" defer></script>
+    <script src="workspace.js?v=20261201-periodos-1" defer></script>
     <script src="panel.js?v=20261127-avisos-1" defer></script>
 </body>
 </html>

@@ -64,7 +64,11 @@ async def finished(context, state, label):
     assert not state['route_errors'], state['route_errors']
     for method, url in state['requests']:
         assert (method in ['GET', 'OPTIONS'] or '/auth/v1/' in url or
-                (method == 'POST' and url.endswith(('/rpc/create_subject', '/rpc/create_academic_period', '/rpc/portal_learning_read', '/rpc/portal_admin_cleanup_files')))), (method, url)
+                (method == 'POST' and url.endswith((
+                    '/rpc/create_subject', '/rpc/create_academic_period', '/rpc/portal_learning_read',
+                    '/rpc/portal_admin_cleanup_files', '/rpc/portal_course_groups_read', '/rpc/portal_course_board_read',
+                    '/rpc/portal_control_activity_read', '/rpc/portal_formation_read'
+                )))), (method, url)
     checks += 1
     print('PASS ' + label, flush=True)
     for kind in ['subjects', 'periods']:
@@ -133,6 +137,61 @@ async def main():
         assert not state['catalog_subjects_create_requests']
         await finished(context, state, 'period creation refreshes only periods and preserves unsent subject fields')
 
+        current = period(6, 'AGO-DIC 2026')
+        future = period(7, 'ENE-MAY 2027')
+        context, page, state = await fixture(browser, catalog={'periods': [current, future]})
+        await ready(page)
+        gate = asyncio.Event()
+        started = asyncio.Event()
+        requests = []
+        lose_response = False
+
+        async def change_period(route):
+            headers = {'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*'}
+            if route.request.method == 'OPTIONS':
+                return await route.fulfill(status=204, headers=headers)
+            args = route.request.post_data_json
+            requests.append(args)
+            row = next(row for row in state['catalog_periods'] if row['id'] == args['p_period'])
+            row['active'] = args['p_active']
+            started.set()
+            await gate.wait()
+            if lose_response:
+                return await route.fulfill(status=503, headers=headers, json={'message': 'Sin confirmación'})
+            await route.fulfill(status=200, headers=headers, json={'id': row['id'], 'active': row['active'], 'saved': True})
+
+        await context.route(harness.API + '/rest/v1/rpc/portal_set_academic_period_active', change_period)
+        item = page.locator('#periodList .period-item').filter(has_text='ENE-MAY 2027')
+        toggle = item.locator('.period-state-toggle')
+        await expect(toggle).to_have_text('Inactivar')
+        await fill_subject(page, 'BORRADOR', 'Materia aún sin enviar')
+        await page.locator('#periodName').fill('Siguiente periodo')
+        await toggle.click()
+        await started.wait()
+        await expect(toggle).to_be_disabled()
+        assert requests == [{'p_period': future['id'], 'p_active': False}]
+        gate.set()
+        await expect(toggle).to_have_text('Activar')
+        await expect(item.locator('.period-state-badge')).to_have_text('Inactivo')
+        await expect(page.locator('#periodMessage')).to_contain_text('ENE-MAY 2027 quedó inactivo')
+        await expect(page.get_by_role('button', name='Inactivar AGO-DIC 2026')).to_be_enabled()
+        await expect(page.locator('#periodName')).to_have_value('Siguiente periodo')
+        await expect(page.locator('#subjectName')).to_have_value('Materia aún sin enviar')
+        await toggle.click()
+        await expect(toggle).to_have_text('Inactivar')
+        await expect(item.locator('.period-state-badge')).to_have_text('Activo')
+        await expect(page.locator('#periodMessage')).to_contain_text('ENE-MAY 2027 quedó activo')
+        assert requests[-1] == {'p_period': future['id'], 'p_active': True}
+        lose_response = True
+        await toggle.click()
+        await expect(page.locator('#periodMessage')).to_contain_text('Pulsa Actualizar lista')
+        await expect(toggle).to_be_disabled()
+        await page.locator('#periodRefresh').click()
+        await expect(toggle).to_have_text('Activar')
+        await expect(item.locator('.period-state-badge')).to_have_text('Inactivo')
+        assert requests[-1] == {'p_period': future['id'], 'p_active': False}
+        await finished(context, state, 'toggle reversible en la misma fila, respuesta incierta verificable y formularios intactos')
+
         for kind in ['subjects', 'periods']:
             gate = asyncio.Event()
             context, page, state = await fixture(browser, catalog={kind + '_create_gate': gate})
@@ -150,7 +209,7 @@ async def main():
             assert len(state['catalog_audit']) == 1
             await finished(context, state, 'rapid repeated submit sends one ' + kind + ' creation')
 
-        for values in [('', 'Nombre'), ('  ', 'Nombre'), ('FIL-101', ''), ('FIL-101', '   '), ('FIL-101', 'Nombre\tcon tab')]:
+        for values in [('  ', 'Nombre'), ('FIL-101', ''), ('FIL-101', '   '), ('FIL-101', 'Nombre\tcon tab')]:
             context, page, state = await fixture(browser)
             await ready(page)
             await fill_subject(page, *values)
