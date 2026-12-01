@@ -213,6 +213,10 @@
                 period.value = periods.includes(selected) ? selected : "";
                 rebuildTabs(periods);
             } else if (!tabs.children.length && cards.length) rebuildTabs(periods);
+            const singleTeacherPeriod = kind === "teacher" && profile?.role === "professor" && periods.length < 2;
+            tabs.hidden = singleTeacherPeriod;
+            period.closest("label").hidden = singleTeacherPeriod;
+            if (singleTeacherPeriod) period.value = "";
             for (const button of tabs.querySelectorAll("button")) {
                 button.setAttribute("aria-pressed", String(button.dataset.period === period.value));
             }
