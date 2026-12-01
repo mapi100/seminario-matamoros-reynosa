@@ -162,15 +162,26 @@ async def main():
         await expect(page.locator('#activityNoticeList li[data-unread="true"]')).to_have_count(0)
         await expect(page.get_by_role('button', name='Marcar todo como leído')).to_be_disabled()
 
-        data['notes'].append(notice(25, kind='final_pending', actor='Control Uno'))
+        new_notices = [
+            ('final_pending', 'Calificación final devuelta a pendiente', 'Control Uno'),
+            ('final_published', 'Calificación final publicada', 'Profesor de prueba'),
+            ('extraordinary_published', 'Extraordinario registrado', 'Profesor de prueba'),
+            ('extraordinary_corrected', 'Extraordinario corregido', 'Control Uno'),
+            ('extraordinary_removed', 'Extraordinario retirado', 'Control Uno'),
+        ]
+        data['notes'].extend(notice(i, kind=kind, actor=actor)
+                             for i, (kind, _, actor) in enumerate(new_notices, 25))
         await bell.click()
-        await expect(badge).to_have_text('1')
-        await expect(notices.first).to_contain_text('Calificación final devuelta a pendiente')
-        await expect(notices.first).to_contain_text('Cambio hecho por Control Uno')
+        await expect(badge).to_have_text('5')
+        for index, (_, title, actor) in enumerate(reversed(new_notices)):
+            item = notices.nth(index)
+            await expect(item.locator('strong')).to_have_text(title)
+            await expect(item).to_contain_text('Catecismo I')
+            await expect(item).to_contain_text('Cambio hecho por ' + actor)
         data['mark_error'] = True
         await page.get_by_role('button', name='Marcar todo como leído').click()
         await expect(page.locator('#activityNoticeStatus')).to_contain_text('No se pudo confirmar')
-        await expect(badge).to_have_text('1')
+        await expect(badge).to_have_text('5')
         await page.get_by_role('button', name='Actualizar avisos').click()
         await expect(page.locator('#activityNoticeRetry')).to_be_hidden()
         assert data['marks'][:2] == [{'p_notice_id': 24, 'p_all': False}, {'p_notice_id': None, 'p_all': True}]
