@@ -3,6 +3,7 @@ import json
 import uuid
 
 import run_group_final_grades_local as group
+import run_people_activity_local as activity
 
 h = group.h
 fixture = group.fixture
@@ -32,6 +33,16 @@ def report():
     return json.loads(h.sql(h.actor(h.C, f"select public.portal_report_card_read('preview','{h.A}','{h.T}','{{}}',null,0)")).stdout)
 
 
+def expect_notice(unread, kind, actor):
+    page = activity.read()
+    latest = page['items'][0]
+    h.check(f'{kind} identifica a {actor} y a la materia',
+            page['unread'] == unread and latest['kind'] == kind and
+            latest['actor_name'] == actor and latest['subject_name'] == 'Historia')
+    h.check('el aviso solo contiene metadatos autorizados',
+            set(latest) == {'id', 'kind', 'created_at', 'student_name', 'subject_name', 'period_name', 'read', 'actor_name'})
+
+
 def main():
     fixture.bootstrap()
     h.sql(f"""
@@ -51,11 +62,12 @@ def main():
     issue_id = uuid.uuid4()
     h.sql(h.actor(h.C, f"select public.portal_report_card_issue('{h.A}','{h.T}','{{}}',{q(before['token'])},'{issue_id}')", commit=True))
     protected = ['enrollment_grades', 'enrollment_grade_drafts', 'enrollment_grade_events',
-                 'learning_final_calculations', 'report_card_issues', 'control_activity_notices']
+                 'learning_final_calculations', 'report_card_issues']
     original = {table: group.saved_rows(table) for table in protected}
     h.sql(MIGRATION.read_text())
     h.check('reinstalar conserva datos académicos y boletas',
             original == {table: group.saved_rows(table) for table in protected})
+    h.check('reinstalar no crea avisos históricos', activity.read()['unread'] == 0)
     for role in ['anon', 'authenticated']:
         h.test('la tabla privada no tiene acceso directo',
                f"select has_table_privilege('{role}','public.enrollment_final_details','SELECT,INSERT,UPDATE,DELETE')", 'f')
@@ -79,9 +91,13 @@ def main():
     h.test('una inscripción ajena revierte el resto del lote',
            teacher_save([item, {**item, 'enrollment_id': fixture.E2}]), error='42501')
     h.test('el lote rechazado deja la tabla vacía', 'select count(*) from public.enrollment_final_details', '0')
+    h.check('el lote rechazado tampoco crea avisos', activity.read()['unread'] == 0)
     save = json.loads(h.sql(teacher_save([item])).stdout)
     h.check('el examen con 10 registra 7 como extraordinario', save['items'][0]['score'] == 70)
+    expect_notice(1, 'extraordinary_published', 'Profesor')
     h.test('una captura obsoleta no reemplaza el extraordinario', teacher_save([item]), error='PT409')
+    h.sql(teacher_save([{**item, 'score': 90, 'token': save['items'][0]['token']}]))
+    h.check('repetir un extraordinario que sigue valiendo 7 no notifica', activity.read()['unread'] == 1)
 
     updated = snapshot()
     private_text = 'Aprobó el extraordinario en segunda oportunidad.'
@@ -94,6 +110,7 @@ def main():
     h.check('una materia aprobada admite observación sin extraordinario', cells[fixture.E2]['extra_score'] is None and
             cells[fixture.E2]['observation'].startswith('Observación'))
     h.check('cambiar solo observaciones no cambia la boleta ni su token', report() == extra_report)
+    h.check('guardar solo observaciones no crea avisos', activity.read()['unread'] == 1)
     h.check('la boleta trae dos notas distintas y omite las observaciones',
             next(x for x in extra_report['rows'] if x['enrollment_id'] == h.EA)['extra_score'] == 7
             and next(x for x in extra_report['rows'] if x['enrollment_id'] == h.EA)['score'] == 5
@@ -103,12 +120,21 @@ def main():
 
     cell = read_book()['students'][0]
     h.sql(teacher_save([{**item, 'score': 65, 'token': cell['extra_token']}]))
+    expect_notice(2, 'extraordinary_corrected', 'Profesor')
     h.check('el docente puede corregir el extra y conserva la observación de Control Escolar',
             any(c['extra_score'] == 65 and c['observation'] == private_text for c in snapshot()['cells']))
     h.check('extraordinarios y observaciones dejan intactos las notas, borradores, auditoría de finales y folios',
             original == {table: group.saved_rows(table) for table in protected})
 
+    h.sql(school_save(h.EA, None, private_text, token=snapshot()['token']))
+    expect_notice(3, 'extraordinary_removed', 'Control Escolar')
+    h.sql(school_save(h.EA, 70, private_text, token=snapshot()['token']))
+    expect_notice(4, 'extraordinary_published', 'Control Escolar')
+    h.sql(school_save(h.EA, 65, private_text, token=snapshot()['token']))
+    expect_notice(5, 'extraordinary_corrected', 'Control Escolar')
+
     h.sql(group.publish([group.grade(h.EA, 80)], token=snapshot()['token']))
+    expect_notice(6, 'final_corrected', 'Control Escolar')
     row = next(c for c in snapshot()['cells'] if c['enrollment_id'] == h.EA)
     h.check('una corrección aprobatoria oculta el extra y conserva el comentario',
             row['score'] == 80 and row['extra_score'] is None and row['observation'] == private_text)

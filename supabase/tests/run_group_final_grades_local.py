@@ -6,7 +6,7 @@ import run_kardex_local as fixture
 
 h = fixture.h
 q = h.quote
-MIGRATION = h.ROOT / 'supabase/migrations/20261128000000_pending_final_grades_and_notice_authors.sql'
+MIGRATION = h.ROOT / 'supabase/migrations/20261201000000_final_publication_and_extraordinary_notices.sql'
 READ = 'public.portal_group_final_grades_read'
 SAVE = 'public.portal_group_final_grades_save'
 
@@ -103,6 +103,7 @@ def main():
     h.sql(h.actor(h.C, f"select public.portal_report_card_issue('{h.A}','{h.T}','{{}}',{q(preview['token'])},{q(str(uuid.uuid4()))})", commit=True))
     original_issues = saved_rows('report_card_issues')
     original_scores = saved_rows('enrollment_grades')
+    original_notices = saved_rows('control_activity_notices')
 
     h.test('sin confirmación no hay escritura', publish([grade(h.EA, 88)], token=token, confirm=False), error='22023')
     h.test('nota fuera de escala rechaza el lote', publish([grade(h.EA, 88), grade(fixture.E2, 101)], token=token), error='22023')
@@ -135,6 +136,7 @@ def main():
            publish([grade(h.EA, 88), grade(fixture.E2, None)], token=token), error='P0001')
     h.check('no dejó notas ni auditorías parciales',
             saved_rows('enrollment_grades') == original_scores and saved_rows('enrollment_grade_events').strip() == '[]')
+    h.check('el lote revertido tampoco dejó avisos', saved_rows('control_activity_notices') == original_notices)
     h.sql("drop trigger test_group_failure on public.enrollment_grades; drop function public.test_group_failure()")
 
     result = json.loads(h.sql(publish([*changes, grade(new_enrollment, 0)], token=token)).stdout)

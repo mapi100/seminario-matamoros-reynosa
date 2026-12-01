@@ -14,8 +14,12 @@
         dateStyle: "medium", timeStyle: "short", timeZone: "America/Matamoros"
     });
     const titles = Object.freeze({
+        final_published: "Calificación final publicada",
         final_corrected: "Calificación final corregida",
         final_pending: "Calificación final devuelta a pendiente",
+        extraordinary_published: "Extraordinario registrado",
+        extraordinary_corrected: "Extraordinario corregido",
+        extraordinary_removed: "Extraordinario retirado",
         personal_updated: "Datos personales actualizados"
     });
     const missing = new Set(["PGRST202", "42883", "42P01"]);
