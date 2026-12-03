@@ -259,9 +259,23 @@
         else $("learningCourseCode").textContent = "Curso";
         $("learningCoursePeriod").textContent = course.course.period_name;
         window.PortalWorkspace?.setCourseTitle?.(course.course.name, course.course.period_name);
+        const banner = $("learningRoot").querySelector(".learning-course-banner");
+        banner.querySelector(".course-final-button")?.remove();
+        if (tab === "inicio" && canManage()) {
+            banner.append(link("Capturar finales", coursePath(courseId, "finales"), "course-final-button"));
+        }
+        $("courseFinalEntry")?.remove();
+        if (tab === "calificaciones" && canManage()) {
+            const entry = node("section", undefined, "course-final-entry");
+            entry.id = "courseFinalEntry";
+            const description = node("div");
+            description.append(node("strong", "Calificación final directa"), node("p", "Puedes publicar la final aunque falten notas por categoría."));
+            entry.append(description, link("Capturar finales", coursePath(courseId, "finales"), "course-final-button"));
+            $("learningContent").before(entry);
+        }
         const nav = $("learningCourseNav"); nav.replaceChildren();
         for (const key of Object.keys(tabs)) {
-            if (key === "finales" && profile.role !== "control_escolar") continue;
+            if (key === "finales" && !canManage()) continue;
             if (key === "mis-notas" && profile.role !== "student" || ["calificaciones", "participantes"].includes(key) && !canManage()) continue;
             const item = link(tabs[key], coursePath(courseId, key));
             if (key === tab) item.setAttribute("aria-current", "page");
@@ -302,7 +316,7 @@
         const shortcuts = node("section", undefined, "learning-card"); toolbar(shortcuts, "Accesos del curso");
         const links = node("div", undefined, "learning-quick-links");
         for (const [label, section] of [["Programa del curso", "programa"], ["Tareas y entregas", "tareas"], [profile.role === "student" ? "Mis calificaciones" : "Libro de calificaciones", profile.role === "student" ? "mis-notas" : "calificaciones"], ["Calendario", "calendario"]]) links.append(link(label + " →", coursePath(courseId, section)));
-        if (profile.role === "control_escolar") links.append(link("Capturar calificación final →", coursePath(courseId, "finales")));
+        if (canManage()) links.append(link("Capturar finales →", coursePath(courseId, "finales"), "course-final-shortcut"));
         shortcuts.append(links); left.append(shortcuts);
         const announcements = node("section", undefined, "learning-card"); toolbar(announcements, "Anuncios", canManage() ? [button("Nuevo anuncio", () => announcementDialog())] : []); renderAnnouncements(announcements, course.announcements.slice(0, 4)); right.append(announcements);
         const work = node("section", undefined, "learning-card"); toolbar(work, "Próximas entregas");
@@ -661,7 +675,7 @@
         else if (tab === "mis-notas") renderOwnGrades(target);
         else if (tab === "calendario") renderCourseCalendar(target);
         else if (tab === "participantes" && canManage()) void renderParticipants(target);
-        else if (tab === "finales" && profile.role === "control_escolar") void window.PortalSchoolFinals?.render(target, {courseId, onUnauthorized: unauthorized});
+        else if (tab === "finales" && canManage()) void window.PortalSchoolFinals?.render(target, {courseId, onUnauthorized: unauthorized});
         else if (tab === "calificaciones" && canManage()) void renderGradebook(target, pageOffset);
     }
     async function loadCourse(id, selectedTab, selectedItem) {
@@ -674,7 +688,7 @@
             if (!active || current !== generation || operation !== courseVersion || courseId !== id) return;
             if (!validCourse(data.course) || data.course.id !== id || !validCollection(data.announcements, 200) || !validCollection(data.modules, 100) || !data.modules.every(item => validCollection(item.topics, 500)) || !validCollection(data.assignments, 100) || !validCollection(data.events, 200)) throw new Error("Curso inválido");
             course = data; tab = selectedTab;
-            if (tab === "finales" && profile.role !== "control_escolar") { location.hash = coursePath(id, profile.role === "student" ? "mis-notas" : "calificaciones"); return; }
+            if (tab === "finales" && !canManage()) { location.hash = coursePath(id, profile.role === "student" ? "mis-notas" : "calificaciones"); return; }
             if (profile.role === "student" && ["calificaciones", "participantes"].includes(tab)) { location.hash = coursePath(id, "mis-notas"); return; }
             if (profile.role !== "student" && tab === "mis-notas") { location.hash = coursePath(id, "calificaciones"); return; }
             renderTab(selectedItem);
@@ -702,7 +716,7 @@
         if ($("learningRoot")) $("learningRoot").hidden = false;
         if (!force && courseId === id && course) {
             courseVersion++; tab = selectedTab;
-            if (tab === "finales" && profile.role !== "control_escolar") { location.hash = coursePath(id, profile.role === "student" ? "mis-notas" : "calificaciones"); return; }
+            if (tab === "finales" && !canManage()) { location.hash = coursePath(id, profile.role === "student" ? "mis-notas" : "calificaciones"); return; }
             if (profile.role === "student" && ["calificaciones", "participantes"].includes(tab)) { location.hash = coursePath(id, "mis-notas"); return; }
             if (profile.role !== "student" && tab === "mis-notas") { location.hash = coursePath(id, "calificaciones"); return; }
             renderTab(item);

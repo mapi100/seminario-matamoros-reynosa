@@ -34,12 +34,13 @@ El contenido de **Inicio** también puede limitarse a su docencia personal, cons
 
 ## Capturar finales por el profesor
 
-1. En una materia de **Mis cursos**, pulsa **Capturar finales**.
-2. Escribe las notas de los seminaristas en **Final a publicar**, en escala **0 a 10**, con un decimal. Se muestra la final que ya estaba publicada para comparar. Dejar el campo vacío conserva la nota actual.
-3. Revisa el motivo de la captura; si corriges una nota, explica la razón.
-4. Pulsa **Revisar y publicar finales**. Comprueba la lista de cambios, marca la confirmación y publica.
+Los profesores pueden capturar finales de sus clases asignadas en periodos activos. Control Escolar puede hacerlo en todas las clases activas. Si el portal ya está actualizado al 1 de diciembre, instala [la migración de captura docente](../supabase/migrations/20261203010000_teacher_direct_final_grades.sql) antes de publicar el cambio de interfaz.
 
-Se guardan todas las notas confirmadas en una sola operación. La final publicada queda disponible para el alumno, su historial y la boleta. Las tareas y ponderaciones se conservan; no es necesario reconstruir las actividades cuando el docente entrega su nota final fuera del portal. La auditoría identifica al usuario de Control Escolar que publicó o corrigió cada nota.
+1. Entra a la materia y pulsa **Capturar finales**. El botón del encabezado, el quinto acceso del inicio y el botón de **Calificaciones** abren la misma sección **Calificación final**.
+2. Escribe las notas en **Final a publicar**, del 0 al 10 con un decimal. Puedes consultar al lado la final publicada. Una casilla vacía conserva la nota actual.
+3. Pulsa **Revisar y publicar finales**, verifica los nombres y los cambios, y confirma con **Publicar**.
+
+Las notas confirmadas se guardan en una sola operación. El seminarista puede consultar su final publicada y Control Escolar puede usarla para emitir la boleta. Cada aviso identifica a quien publicó o corrigió la final. La captura directa funciona con cualquier configuración de tareas y exámenes.
 
 La escala interna continúa siendo 0–100; el portal convierte 9.4 a 94, igual que las otras pantallas. Las notas históricas no se dividen ni se redondean si no se modifican.
 
