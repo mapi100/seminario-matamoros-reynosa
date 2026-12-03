@@ -7,7 +7,6 @@ import portal_subjects as h
 import portal_learning as l
 import portal_course_organizer as o
 import portal_report_print as p
-import portal_grade_capture as grades
 
 E2='a5000000-0000-4000-8000-000000000002'
 S2='a5100000-0000-4000-8000-000000000002';S3='a5100000-0000-4000-8000-000000000003'
@@ -173,18 +172,33 @@ async def main():
   assert not any('/portal_school_finals_' in url for _,url in state['requests'])
   await done(c,state,learning,'El seminarista solo puede consultar sus propias notas')
 
-  previous=grades.record(published=None,draft=None,revision=3)
-  c,page,state=await grades.fixture(browser,capture={'records':{previous['enrollment_id']:previous}})
-  await grades.open_editor(page)
-  await grades.editor_ready(page)
-  await expect(page.locator('#gradeScore')).to_have_value('')
-  await grades.set_score(page,'9.2')
-  await grades.save(page)
-  await page.locator('#gradePublish').click()
-  await expect(page.locator('#gradePublished')).to_have_text('Publicada: 9.2 / 10')
-  assert not state['errors'] and not state['route_errors']
-  print('PASS El editor individual permite volver a calificar después de regresar a pendiente',flush=True)
-  await c.close()
+  for role in ['professor','control_escolar']:
+   c,page,state,learning,board,extra=await fixture(browser,role=role)
+   assignment=h.subject(1,name='Cristología')
+   state['teaching']=[assignment]
+   state['rosters'][assignment['id']]=[{'enrollment_id':x['enrollment_id'],'student_name':x['name']} for x in extra['school']['students']]
+   await page.reload()
+   await page.evaluate("location.hash='materias-asignadas'")
+   await page.locator('.teaching-open').first.click()
+   await page.locator('.grade-open').nth(1).click()
+   await expect(page).to_have_url(h.BASE+'/portal/panel.html#curso/'+l.COURSE+'/finales')
+   inputs=page.locator('#learningContent input[type=number]')
+   await expect(inputs).to_have_count(2)
+   assert not state['capture_get_requests'] and not extra['writes']
+   for value,expected in [('96','9.6'),('100','10.0'),('70','7.0'),('10','10.0'),('9.6','9.6'),('0','0.0'),('','')]:
+    await inputs.first.fill(value)
+    await inputs.first.press('Tab')
+    await expect(inputs.first).to_have_value(expected)
+   await inputs.first.fill('101')
+   await inputs.first.press('Enter')
+   await expect(page.locator('.school-final-dialog')).to_have_count(0)
+   await inputs.first.fill('96')
+   await inputs.first.press('Enter')
+   await expect(page.locator('.school-final-review li')).to_have_text('José Ángel de prueba: Pendiente → 9.6')
+   await page.get_by_role('button',name='Publicar 1 final',exact=True).click()
+   await expect(inputs.first).to_have_value('9.6')
+   assert extra['writes'][0]['p_items']==[{'enrollment_id':l.ENROLLMENT,'score':96}]
+   await done(c,state,learning,role+' abre las finales del grupo desde la lista y captura 96 como 9.6')
   await browser.close()
  print(f'PASS {checks} escenarios de Control Escolar')
 if __name__=='__main__':

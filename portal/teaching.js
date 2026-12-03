@@ -225,21 +225,16 @@
                 button.type = "button";
                 button.className = "back-link grade-open";
                 button.textContent = "Calificar";
-                button.setAttribute("aria-label", "Calificar a " + student.student_name);
-                button.setAttribute("aria-controls", "gradeEditor");
                 const selectedCourse = activeCourse;
-                button.addEventListener("click", function () {
+                button.setAttribute("aria-label", "Calificar al grupo de " + selectedCourse.subjects.name + " desde " + student.student_name);
+                button.addEventListener("click", async function () {
                     if (section.hidden || roster.hidden || activeCourse !== selectedCourse) return;
-                    if (window.PortalGradeEditor) {
-                        window.PortalGradeEditor.open({
-                            assignmentId: selectedCourse.id,
-                            enrollmentId: student.enrollment_id,
-                            studentName: student.student_name,
-                            courseName: selectedCourse.subjects.name,
-                            recheckAccess
-                        });
-                    } else {
-                        rosterStatus.textContent = "La captura de calificaciones no está disponible. Recarga la página para reintentar.";
+                    const opened = await window.PortalLearning?.openByCard({
+                        code: selectedCourse.subjects.code,
+                        period: selectedCourse.academic_periods.name
+                    }, "finales");
+                    if (!opened && activeCourse === selectedCourse && !roster.hidden) {
+                        rosterStatus.textContent = "No fue posible abrir las finales de esta materia. Actualiza tus cursos y vuelve a intentarlo.";
                     }
                 });
                 item.append(name, button);

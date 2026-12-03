@@ -735,7 +735,7 @@
         }
         dashboardPromise = loadDashboard(); navigate();
     }
-    async function openByCard({ code, period }) {
+    async function openByCard({ code, period }, section = "inicio") {
         if (!active) return;
         const current = generation;
         if (dashboardPromise) await dashboardPromise;
@@ -751,7 +751,7 @@
                 match = data.courses.find(item => item.code === code && item.period_name === period);
                 if (!data.courses.length) break;
             }
-            if (match) { location.hash = coursePath(match.id); return; }
+            if (match) { location.hash = coursePath(match.id, section); return true; }
             const target = $("learningAnnouncements"); if (target) { target.replaceChildren(); widgetHeader(target, "Aula virtual"); empty(target, "No fue posible abrir esta clase. Actualiza tus cursos o contacta a Control Escolar."); target.append(button("Actualizar cursos", () => { dashboardPromise = loadDashboard(); }, "learning-button secondary")); }
         } catch (error) { if (active && current === generation && !unauthorized(error)) { const target = $("learningAnnouncements"); if (target) { target.replaceChildren(); widgetHeader(target, "Aula virtual"); empty(target, readError(error)); } } }
     }
