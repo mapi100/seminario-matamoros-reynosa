@@ -70,7 +70,6 @@
             !validScore(state.published_score) || !validScore(state.draft_score) ||
             !Number.isInteger(state.revision) || state.revision < 0 || state.revision > 2147483647 ||
             typeof state.has_unpublished_changes !== "boolean" ||
-            (state.revision > 0 && state.draft_score === null) ||
             (state.has_unpublished_changes && (state.revision === 0 || state.draft_score === null))
         ) throw new Error("Estado de calificación inválido");
         return state;
@@ -82,7 +81,7 @@
         published.textContent = state.published_score === null
             ? "Sin calificación publicada"
             : "Publicada: " + window.PortalGradeScale.format(state.published_score) + " / 10";
-        draftState.textContent = state.revision === 0
+        draftState.textContent = state.draft_score === null || state.revision === 0
             ? "Guarda un borrador antes de publicar."
             : state.has_unpublished_changes
                 ? "Borrador guardado: " + window.PortalGradeScale.format(state.draft_score) + " / 10. Pendiente de publicación."

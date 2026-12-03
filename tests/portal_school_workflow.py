@@ -7,12 +7,13 @@ import portal_subjects as h
 import portal_learning as l
 import portal_course_organizer as o
 import portal_report_print as p
+import portal_grade_capture as grades
 
 E2='a5000000-0000-4000-8000-000000000002'
 S2='a5100000-0000-4000-8000-000000000002';S3='a5100000-0000-4000-8000-000000000003'
 checks=0
-async def fixture(browser,mobile=False):
- c,page,state,learning=await l.fixture(browser,'control_escolar',mobile=mobile)
+async def fixture(browser,mobile=False,role='control_escolar'):
+ c,page,state,learning=await l.fixture(browser,role,mobile=mobile)
  await expect(page.locator('#panelContent')).to_be_visible()
  board=o.sample();board['classes'][0]['id']=l.COURSE
  school={'course':{'id':l.COURSE,'name':'Materia ficticia 001','period_name':'Ago-Dic 2026'},'students':[
@@ -68,8 +69,7 @@ async def finals(page):
 async def review(page):
  await page.get_by_role('button',name='Revisar y publicar finales').click()
  await expect(page.locator('.school-final-dialog')).to_be_visible()
- await expect(page.get_by_role('button',name='Publicar 2 finales')).to_be_disabled()
- await page.locator('.school-final-dialog input[type=checkbox]').check()
+ await expect(page.get_by_role('button',name='Publicar 2 finales')).to_be_enabled()
 async def done(c,state,data,label):
  global checks
  assert not state['errors'],state['errors'];assert not state['route_errors'],state['route_errors'];assert not data['errors'],data['errors']
@@ -122,9 +122,9 @@ async def main():
    await done(c,state,learning,('Móvil OLED' if mobile else 'Escritorio OLED')+': 134 clases, futuras sin asignar, finales escala 0–10 y ZIP real de una página con pendientes')
 
   c,page,state,learning,board,extra=await fixture(browser);extra['write_status']=409
-  await finals(page);await page.locator('#learningContent input[type=number]').nth(0).fill('9');await page.get_by_role('button',name='Revisar y publicar finales').click();await page.locator('.school-final-dialog input[type=checkbox]').check();await page.get_by_role('button',name='Publicar 1 finales').click()
+  await finals(page);await page.locator('#learningContent input[type=number]').nth(0).fill('9');await page.get_by_role('button',name='Revisar y publicar finales').click();await page.get_by_role('button',name='Publicar 1 final').click()
   await expect(page.locator('.school-final-dialog .control-message')).to_contain_text('cambiaron')
-  await expect(page.get_by_role('button',name='Publicar 1 finales')).to_be_disabled()
+  await expect(page.get_by_role('button',name='Publicar 1 final')).to_be_disabled()
   await page.keyboard.press('Escape');await expect(page.locator('#learningContent input[type=number]').nth(0)).to_have_value('')
   assert len(extra['writes'])==1
   extra['gate']=asyncio.Event();extra['started'].clear();await page.get_by_role('button',name='Actualizar notas').click();await extra['started'].wait();await page.evaluate("location.hash='inicio'");extra['gate'].set()
@@ -145,11 +145,46 @@ async def main():
   assert not downloads
   await done(c,state,learning,'Revocación de Control Escolar impide descargar un ZIP ya generado')
 
-  for role in ['student','professor']:
-   c,page,state,learning=await l.fixture(browser,role,route='curso/'+l.COURSE+'/finales')
-   await expect(page.locator('#learningContent')).to_be_visible();await expect(page.locator('a[href$="/finales"]')).to_have_count(0)
-   assert not any('/portal_school_finals_' in url for _,url in state['requests'])
-   await done(c,state,learning,role+': conserva sus cursos y no solicita captura reservada a Control Escolar')
+  for role in ['professor','control_escolar']:
+   c,page,state,learning,board,extra=await fixture(browser,role=role)
+   extra['school']['students'][1]['draft_score']=99
+   await page.evaluate("location.hash='curso/"+l.COURSE+"/inicio'")
+   await expect(page.get_by_role('link',name='Calificación final',exact=True)).to_be_visible()
+   direct=page.get_by_role('link',name='Capturar finales',exact=True)
+   await direct.click()
+   await expect(page.locator('#learningContent input[type=number]')).to_have_count(2)
+   await page.locator('#learningCourseNav').get_by_role('link',name='Inicio del curso').click()
+   await page.get_by_role('link',name='Capturar finales →',exact=True).click()
+   await expect(page.locator('#learningContent input[type=number]')).to_have_count(2)
+   await page.locator('#learningCourseNav').get_by_role('link',name='Calificaciones',exact=True).click()
+   await direct.click()
+   inputs=page.locator('#learningContent input[type=number]')
+   await inputs.first.fill('0')
+   await page.get_by_role('button',name='Revisar y publicar finales').click()
+   await expect(page.locator('.school-final-review li')).to_have_count(1)
+   await page.get_by_role('button',name='Publicar 1 final',exact=True).click()
+   await expect(inputs.first).to_have_value('0.0')
+   assert extra['writes'][0]['p_items']==[{'enrollment_id':l.ENROLLMENT,'score':0}]
+   assert extra['school']['students'][1]['draft_score']==99
+   await done(c,state,learning,role+' abre la misma tabla desde inicio y calificaciones, publica solo la nota elegida')
+  c,page,state,learning=await l.fixture(browser,'student',route='curso/'+l.COURSE+'/finales')
+  await expect(page.locator('#learningContent')).to_be_visible()
+  await expect(page.locator('a[href$="/finales"]')).to_have_count(0)
+  assert not any('/portal_school_finals_' in url for _,url in state['requests'])
+  await done(c,state,learning,'El seminarista solo puede consultar sus propias notas')
+
+  previous=grades.record(published=None,draft=None,revision=3)
+  c,page,state=await grades.fixture(browser,capture={'records':{previous['enrollment_id']:previous}})
+  await grades.open_editor(page)
+  await grades.editor_ready(page)
+  await expect(page.locator('#gradeScore')).to_have_value('')
+  await grades.set_score(page,'9.2')
+  await grades.save(page)
+  await page.locator('#gradePublish').click()
+  await expect(page.locator('#gradePublished')).to_have_text('Publicada: 9.2 / 10')
+  assert not state['errors'] and not state['route_errors']
+  print('PASS El editor individual permite volver a calificar después de regresar a pendiente',flush=True)
+  await c.close()
   await browser.close()
  print(f'PASS {checks} escenarios de Control Escolar')
 if __name__=='__main__':
