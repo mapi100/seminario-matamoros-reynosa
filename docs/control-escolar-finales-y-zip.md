@@ -36,8 +36,8 @@ El contenido de **Inicio** también puede limitarse a su docencia personal, cons
 
 Los profesores pueden capturar finales de sus clases asignadas en periodos activos. Control Escolar puede hacerlo en todas las clases activas. Si el portal ya está actualizado al 1 de diciembre, instala [la migración de captura docente](../supabase/migrations/20261203010000_teacher_direct_final_grades.sql) antes de publicar el cambio de interfaz.
 
-1. Entra a la materia y pulsa **Capturar finales**. El botón del encabezado, el quinto acceso del inicio y el botón de **Calificaciones** abren la misma sección **Calificación final**.
-2. Escribe las notas en **Final a publicar**, del 0 al 10 con un decimal. Puedes consultar al lado la final publicada. Una casilla vacía conserva la nota actual.
+1. Pulsa **Capturar finales** dentro de la materia o **Calificar** junto a cualquier nombre en **Ver seminaristas**. Ambos accesos abren **Calificación final** con la lista del grupo.
+2. Escribe las notas en **Final a publicar**, del 0 al 10 con un decimal. También puedes escribir un entero de 11 a 100. Por ejemplo, al pasar a la siguiente casilla o revisar los cambios, 96 aparece como 9.6 y 100 como 10.0. Puedes consultar al lado la final publicada. Una casilla vacía conserva la nota actual.
 3. Pulsa **Revisar y publicar finales**, verifica los nombres y los cambios, y confirma con **Publicar**.
 
 Las notas confirmadas se guardan en una sola operación. El seminarista puede consultar su final publicada y Control Escolar puede usarla para emitir la boleta. Cada aviso identifica a quien publicó o corrigió la final. La captura directa funciona con cualquier configuración de tareas y exámenes.

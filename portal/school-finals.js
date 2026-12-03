@@ -15,6 +15,15 @@
         try{const data=await rpc('portal_school_finals_read',{p_course:context.courseId});if(operation!==generation)return;if(!valid(data))throw new Error('Respuesta inválida');source=data;draw();message(notice);}
         catch(e){if(operation!==generation||context?.onUnauthorized(e))return;message(errorText(e),true);host.append(button('Actualizar',()=>void reload()));}
     }
+    function normalizeFinal(input) {
+        const value = input.value;
+        if (/^(?:[1-9][0-9]|100)$/.test(value) && Number(value) > 10) {
+            input.value = window.PortalGradeScale.format(Number(value));
+        } else if (/^(?:[0-9]|10)$/.test(value)) {
+            input.value = Number(value).toFixed(1);
+        }
+    }
+
     function draw() {
         const heading = el('div', undefined, 'school-final-heading');
         const title = el('div');
@@ -22,7 +31,7 @@
         heading.append(title, button('Actualizar notas', () => void reload()));
         const status = el('p', '', 'school-final-status control-message');
         status.setAttribute('role', 'status');
-        host.replaceChildren(heading, el('p', 'Escribe una nota de 0 a 10 con un decimal por seminarista.'), status);
+        host.replaceChildren(heading, el('p', 'Escribe la final con un decimal. También puedes escribir 96 para capturar 9.6 o 100 para capturar 10.0.'), status);
         if (!source.students.length) {
             message('No hay seminaristas activos inscritos en esta clase.');
             return;
@@ -45,10 +54,11 @@
             const input = el('input');
             input.type = 'number';
             input.min = '0';
-            input.max = '10';
+            input.max = '100';
             input.step = '0.1';
             input.inputMode = 'decimal';
             input.placeholder = '—';
+            input.addEventListener('blur', () => normalizeFinal(input));
             input.setAttribute('aria-label', 'Calificación final de ' + student.name);
             const published = window.PortalGradeScale.format(student.published_score);
             input.value = published;
@@ -72,6 +82,7 @@
             if (busy || !form.reportValidity()) return;
             const changes = [];
             for (const {student, input} of inputs) {
+                normalizeFinal(input);
                 if (input.value === '') continue;
                 let score;
                 try {
