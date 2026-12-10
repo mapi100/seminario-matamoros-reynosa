@@ -185,20 +185,27 @@
             else await search();
         }catch(error){if(current()&&!denied(error))note(errorText(error),"error");}
     }
+    function usesFinals(view) { return view === "group" || view === "failed"; }
+
     function selectPane(next, automatic=false) {
-        if(!active||!opened||pane===next||next==="group"&&!window.PortalGroupFinals)return;
-        if(pane==="group"&&!window.PortalGroupFinals.canLeave())return;
-        pane=next;paneRevision++;individualReady=false;
-        const grouped=next==="group";
-        $("kardexByGroup").setAttribute("aria-pressed",String(grouped));
-        $("kardexByStudent").setAttribute("aria-pressed",String(!grouped));
-        $("groupFinalGrades").hidden=!grouped;
-        $("kardexIndividual").hidden=grouped;
-        if(grouped)window.PortalGroupFinals.open({
-            onDenied:denied,
-            onUnavailable:automatic?()=>selectPane("student"):undefined
-        });
-        else {window.PortalGroupFinals?.leave();void openIndividual();}
+        if (!active || !opened || pane === next || (usesFinals(next) && !window.PortalGroupFinals)) return;
+        if (usesFinals(pane) && !window.PortalGroupFinals.canLeave()) return;
+        const period = usesFinals(pane) ? window.PortalGroupFinals.period() : null;
+        pane = next; paneRevision++; individualReady = false;
+        $("kardexByGroup").setAttribute("aria-pressed", String(next === "group"));
+        $("kardexByStudent").setAttribute("aria-pressed", String(next === "student"));
+        $("kardexFailed").setAttribute("aria-pressed", String(next === "failed"));
+        $("groupFinalGrades").hidden = !usesFinals(next);
+        $("kardexIndividual").hidden = next !== "student";
+        if (usesFinals(next)) {
+            window.PortalGroupFinals.open({
+                view: next, period, onDenied: denied,
+                onUnavailable: automatic ? () => selectPane("student") : undefined
+            });
+        } else {
+            window.PortalGroupFinals?.leave();
+            void openIndividual();
+        }
     }
     function openRoute() {
         if(!active||opened)return;
@@ -207,10 +214,11 @@
     }
     $("kardexByGroup").addEventListener("click",()=>selectPane("group"));
     $("kardexByStudent").addEventListener("click",()=>selectPane("student"));
+    $("kardexFailed").addEventListener("click",()=>selectPane("failed"));
     $("kardexSearchForm").addEventListener("submit",event=>{event.preventDefault();void search();});$("kardexMore").addEventListener("click",()=>void search(false));$("kardexIssuesMore").addEventListener("click",()=>void loadIssues(false));$("kardexRefresh").addEventListener("click",()=>void loadRecord());$("kardexChooseOther").addEventListener("click",()=>{window.PortalReportCards?.clear();studentId=undefined;record=undefined;selection++;$("kardexWorkspace").hidden=true;$("kardexLookup").hidden=false;void search();});$("kardexProgram").addEventListener("change",()=>{programId=$("kardexProgram").value||null;void loadRecord();});$("kardexInstitution").addEventListener("click",()=>void institutionDialog());$("kardexPrograms").addEventListener("click",()=>void programsDialog());$("kardexStudentData").addEventListener("click",studentDialog);$("kardexPersonalData").addEventListener("click",()=>{if(active&&opened&&studentId)window.PortalPersonalRecord?.requestStudent(studentId);});$("kardexAcademicData").addEventListener("click",()=>void academicDialog());$("kardexIssue").addEventListener("click",()=>void issue());$("kardexKind").addEventListener("change",syncIssue);
     window.addEventListener("afterprint",cleanupPrint);
     window.PortalKardex=Object.freeze({clear,leave,openRoute,show(verify){clear();active=true;recheck=verify;},
-        canNavigate(route){return route==="kardex"||pane!=="group"||window.PortalGroupFinals.canLeave();},
+        canNavigate(route){return route==="kardex"||!usesFinals(pane)||window.PortalGroupFinals.canLeave();},
         requestStudent(id){
             if(!active||!uuid.test(id))return;
             if(!opened){pendingStudent=id;location.hash="kardex";return;}

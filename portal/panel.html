@@ -19,7 +19,7 @@
     <link rel="stylesheet" href="school-workflow.css?v=20261203-finales-1">
     <link rel="stylesheet" href="report-cards.css?v=20261130-extra-1">
     <link rel="stylesheet" href="kardex.css?v=20261022-kardex-1">
-    <link rel="stylesheet" href="group-finals.css?v=20261130-extra-1">
+    <link rel="stylesheet" href="group-finals.css?v=20261210-reprobados-1">
     <link rel="stylesheet" href="activity-notices.css?v=20261127-avisos-1">
     <link rel="stylesheet" href="formation.css?v=20261101-grupos-1">
     <link rel="stylesheet" href="formation-groups.css?v=20261101-quitar-1">
@@ -363,11 +363,21 @@
                 <div class="period-tabs" role="group" aria-label="Vista de Boletas y kardex">
                     <button id="kardexByGroup" type="button" aria-pressed="false" aria-controls="groupFinalGrades">Por grupo</button>
                     <button id="kardexByStudent" type="button" aria-pressed="false" aria-controls="kardexIndividual">Por seminarista</button>
+                    <button id="kardexFailed" type="button" aria-pressed="false" aria-controls="groupFinalGrades">Reprobados</button>
                 </div>
                 <section id="groupFinalGrades" class="group-finals" aria-label="Calificaciones finales por grupo" hidden>
+                    <div id="failedGradesIntro" class="failed-grades-intro" hidden>
+                        <h3>Materias reprobadas</h3>
+                        <p>Consulta las finales publicadas por debajo de 7.0 y revisa quién sigue debiendo una materia.</p>
+                    </div>
                     <div class="group-finals-tools">
                         <label>Periodo académico<select id="groupFinalPeriod" disabled></select></label>
                         <label>Grupo<select id="groupFinalGroup" disabled></select></label>
+                        <label id="failedGradesFilter" hidden>Estado<select id="failedGradesStatus">
+                            <option value="">Todos los casos</option>
+                            <option value="outstanding">Aún no acreditadas</option>
+                            <option value="accredited">Acreditadas en extraordinario</option>
+                        </select></label>
                         <div class="group-finals-actions">
                             <button id="groupFinalRefresh" type="button" class="back-link">Actualizar</button>
                             <button id="groupFinalExcel" type="button" class="back-link" disabled>Descargar Excel</button>
@@ -598,8 +608,8 @@
     <script src="report-cards.js?v=20261130-extra-1" defer></script>
     <script src="grade-workbook.js?v=20261130-extra-1" defer></script>
     <script src="extraordinary-grades.js?v=20261130-extra-1" defer></script>
-    <script src="group-finals.js?v=20261130-extra-1" defer></script>
-    <script src="kardex.js?v=20261127-seminaristas-1" defer></script>
+    <script src="group-finals.js?v=20261210-reprobados-1" defer></script>
+    <script src="kardex.js?v=20261210-reprobados-1" defer></script>
     <script src="personal-files.js?v=20261127-seminaristas-1" defer></script>
     <script src="personal-record.js?v=20261127-seminaristas-1" defer></script>
     <script src="activity-notices.js?v=20261201-publicacion-1" defer></script>
