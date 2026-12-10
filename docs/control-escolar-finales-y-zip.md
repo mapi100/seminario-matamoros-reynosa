@@ -20,6 +20,14 @@ La consulta incluye los grupos históricos. Las cuentas y clases inactivas queda
 
 Para habilitar esta vista, ejecuta [la migración de finales por grupo](../supabase/migrations/20261127000000_group_final_grades.sql) en **Supabase → SQL Editor** y publica la actualización del portal. La migración depende de la captura de finales de Control Escolar descrita arriba. Solo instala funciones y permisos. La publicación de varias materias se confirma en una transacción, con comprobación de cambios concurrentes y la auditoría existente.
 
+## Consultar y corregir materias reprobadas
+
+En **Boletas y kardex → Reprobados**, elige el periodo. La lista abre con todos los grupos y muestra una fila por cada final ordinaria publicada por debajo de 7.0. Usa **Aún no acreditadas** para ver las materias sin extraordinario aprobado. **Descargar Excel** exporta la lista filtrada, incluidos los extraordinarios y las observaciones.
+
+**Editar finales** abre el mismo flujo de revisión y publicación que **Por grupo**. Para registrar un extraordinario u observación, pulsa **Editar** en la columna **Extraordinario**. Una ordinaria corregida a 7.0 o más sale de la lista. Una materia acreditada en extraordinario permanece visible en **Todos los casos**.
+
+Ejecuta [la migración de Reprobados](../supabase/migrations/20261210000000_failed_final_grades.sql) en **Supabase → SQL Editor** antes de publicar la interfaz. La instalación actualiza las funciones de consulta y edición.
+
 ## Entrar a cualquier materia
 
 **Mis cursos → periodo académico → bloque (CI-1, 1F-1, etc.) → Entrar al curso.**

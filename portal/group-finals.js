@@ -4,6 +4,7 @@
     const $ = id => document.getElementById(id);
     const periodSelect = $("groupFinalPeriod");
     const groupSelect = $("groupFinalGroup");
+    const failedFilter = $("failedGradesStatus");
     const scroll = $("groupFinalTable");
     const draftValues = new Map();
     const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
@@ -12,6 +13,8 @@
     const extras = window.PortalExtraordinaryGrades;
     const minimum = scale.minimum * 10;
     let access, catalog, model, controller, dialog, detail, downloadUrl;
+    const isFailedView = () => access?.view === "failed";
+    const readRpc = () => isFailedView() ? "portal_failed_final_grades_read" : "portal_group_final_grades_read";
     let generation = 0, editing = false, busy = false, saving = false;
 
     function node(tag, text, className) {
@@ -36,7 +39,8 @@
 
     function errorText(error) {
         if (["PGRST202", "42883", "42P01"].includes(error?.code)) {
-            return "Falta instalar la actualización de calificaciones por grupo en Supabase.";
+            return isFailedView() ? "Falta instalar la actualización de Reprobados en Supabase."
+                : "Falta instalar la actualización de calificaciones por grupo en Supabase.";
         }
         if (["22023", "PT409"].includes(error?.code) && typeof error.message === "string") {
             return window.PortalTerms.seminarian(error.message);
@@ -90,6 +94,7 @@
         clearSheet();
         periodSelect.replaceChildren();
         groupSelect.replaceChildren();
+        failedFilter.value = "";
         status("");
         sync();
     }
@@ -188,6 +193,49 @@
         return snapshotModel(data.snapshot, data.period_id, data.snapshot.group_code);
     }
 
+    function failedModel(snapshot, period) {
+        if (!snapshot || snapshot.period_id !== period || !/^[a-f0-9]{32}$/.test(snapshot.token) ||
+            !Array.isArray(snapshot.cells)) throw new Error("Lista de reprobados inválida");
+        const cells = new Map();
+        for (const cell of snapshot.cells) {
+            if (!cell || !uuid.test(cell.enrollment_id) || cells.has(cell.enrollment_id) ||
+                !uuid.test(cell.student_id) || typeof cell.student_name !== "string" ||
+                (cell.student_number !== null && typeof cell.student_number !== "string") ||
+                (cell.course_id !== null && !uuid.test(cell.course_id)) || typeof cell.subject_name !== "string" ||
+                (cell.group_code !== null && !groupCode.test(cell.group_code)) ||
+                typeof cell.editable !== "boolean" || (cell.editable && !cell.course_id) ||
+                !extras.eligible(cell.score) || !extras.scoreValid(cell.extra_score) ||
+                typeof cell.observation !== "string" || cell.observation.length > 2000) {
+                throw new Error("Final reprobada inválida");
+            }
+            cells.set(cell.enrollment_id, {
+                cell: { ...cell, requires_reason: true },
+                student: { id: cell.student_id, name: cell.student_name, student_number: cell.student_number },
+                course: { id: cell.course_id, name: cell.subject_name }
+            });
+        }
+        return { snapshot, cells };
+    }
+
+    function parseRead(data, period, group) {
+        if (!isFailedView()) return parseCatalog(data, period, group);
+        if (!Array.isArray(data?.periods) || data.periods.some(p => !uuid.test(p.id) || typeof p.name !== "string") ||
+            (period && data.period_id !== period) ||
+            (data.period_id === null ? data.periods.length > 0 : !data.periods.some(p => p.id === data.period_id))) {
+            throw new Error("Periodo inválido");
+        }
+        return failedModel(data.snapshot, data.period_id);
+    }
+
+    function visibleFailures() {
+        const selectedGroup = groupSelect.value;
+        const filter = failedFilter.value;
+        return [...(model?.cells.values() ?? [])].filter(({ cell }) => {
+            if (selectedGroup && selectedGroup !== (cell.group_code ?? "unassigned")) return false;
+            return !filter || (cell.extra_score >= minimum) === (filter === "accredited");
+        });
+    }
+
     function formatScore(value) {
         if (value === null) return "Pendiente";
         // No mostrar como aprobatoria una histórica inferior a 7 que redondea a 7.0.
@@ -202,11 +250,21 @@
     function updateSelects() {
         const periods = catalog?.periods ?? [];
         const groups = catalog?.groups ?? [];
+        const previousGroup = groupSelect.value;
         periodSelect.replaceChildren(...(periods.length
             ? periods.map(p => new Option(p.name, p.id)) : [new Option("Sin periodos", "")]));
+        periodSelect.value = catalog?.period_id ?? "";
+        if (isFailedView()) {
+            const codes = new Set([...(model?.cells.values() ?? [])].map(({ cell }) => cell.group_code ?? "unassigned"));
+            if (previousGroup) codes.add(previousGroup);
+            const options = [...codes].sort((a, b) => a.localeCompare(b, "es", { numeric: true }));
+            groupSelect.replaceChildren(new Option("Todos los grupos", ""), ...options.map(code =>
+                new Option(code === "unassigned" ? "Sin grupo" : code, code)));
+            groupSelect.value = previousGroup;
+            return;
+        }
         groupSelect.replaceChildren(...(groups.length
             ? groups.map(g => new Option(g.code + " · " + g.stage, g.code)) : [new Option("Sin grupos", "")]));
-        periodSelect.value = catalog?.period_id ?? "";
         groupSelect.value = model?.snapshot.group_code ?? groupSelect.options[0].value;
     }
 
@@ -303,12 +361,13 @@
         outcome.className = "control-message";
         outcome.textContent = "Guardando cambios…";
         try {
-            const result = await rpc("portal_group_final_detail_save", {
+            const result = await rpc(isFailedView() ? "portal_failed_final_detail_save" : "portal_group_final_detail_save", {
                 ...scope, p_token: model.snapshot.token, p_enrollment: cell.enrollment_id,
                 p_extra_score: score, p_observation: note
             });
             if (generation !== version) return;
-            const updated = snapshotModel(result.snapshot, scope.p_period, scope.p_group);
+            const updated = isFailedView() ? failedModel(result.snapshot, scope.p_period)
+                : snapshotModel(result.snapshot, scope.p_period, scope.p_group);
             const savedCell = updated.cells.get(cell.enrollment_id)?.cell;
             if (result.saved !== true || savedCell?.extra_score !== extras.registeredScore(score) ||
                 savedCell.observation !== note || savedCell.score !== cell.score) throw new Error("Guardado sin confirmar");
@@ -330,7 +389,8 @@
     }
 
     function selectedScope() {
-        return { p_period: periodSelect.value || null, p_group: groupSelect.value || null };
+        const p_period = periodSelect.value || null;
+        return isFailedView() ? { p_period } : { p_period, p_group: groupSelect.value || null };
     }
 
     async function load(period = null, group = null) {
@@ -341,13 +401,14 @@
         status("Cargando calificaciones finales…");
         sync();
         try {
-            const data = await rpc("portal_group_final_grades_read", { p_period: period, p_group: group });
+            const args = isFailedView() ? { p_period: period } : { p_period: period, p_group: group };
+            const data = await rpc(readRpc(), args);
             if (version !== generation) return;
-            model = parseCatalog(data, period, group);
+            model = parseRead(data, period, group);
             catalog = data;
             updateSelects();
             draw();
-            status(model ? "" : (data.period_id ? "Este periodo todavía no tiene grupos con seminaristas o materias." : "Todavía no hay periodos académicos."));
+            status(model && data.period_id ? "" : (data.period_id ? "Este periodo todavía no tiene grupos con seminaristas o materias." : "Todavía no hay periodos académicos."));
         } catch (error) {
             if (version !== generation || checkAccess(error)) return;
             if (!catalog && ["PGRST202", "42883", "42P01"].includes(error?.code)) access.onUnavailable?.();
@@ -385,10 +446,18 @@
     function sync() {
         const group = model?.snapshot.group_code;
         periodSelect.disabled = busy || !catalog?.periods.length;
-        groupSelect.disabled = busy || !catalog?.groups.length;
         $("groupFinalRefresh").disabled = busy;
-        $("groupFinalExcel").disabled = busy || editing || detailChanged() || !group || !model.students.length;
-        $("groupFinalEdit").disabled = busy || editing || detailChanged() || !group || !Array.from(model.cells.values()).some(c => c.cell.editable);
+        if (isFailedView()) {
+            const entries = visibleFailures();
+            groupSelect.disabled = busy || editing || detailChanged() || !model;
+            failedFilter.disabled = groupSelect.disabled;
+            $("groupFinalExcel").disabled = busy || editing || detailChanged() || !entries.length;
+            $("groupFinalEdit").disabled = busy || editing || detailChanged() || !entries.some(({ cell }) => cell.editable);
+        } else {
+            groupSelect.disabled = busy || !catalog?.groups.length;
+            $("groupFinalExcel").disabled = busy || editing || detailChanged() || !group || !model.students.length;
+            $("groupFinalEdit").disabled = busy || editing || detailChanged() || !group || ![...model.cells.values()].some(({ cell }) => cell.editable);
+        }
         $("groupFinalEdit").setAttribute("aria-pressed", String(editing));
         $("groupFinalEdit").textContent = editing ? "Editando finales" : "Editar finales";
         $("groupFinalReviewBar").hidden = !editing;
@@ -443,9 +512,85 @@
         td.replaceChildren(editor);
     }
 
+    function failedState(cell) {
+        if (cell.extra_score === null) return { label: "Sin extraordinario", tone: "pending" };
+        return cell.extra_score >= minimum
+            ? { label: "Acreditada en extra", tone: "passed" }
+            : { label: "Extra no acreditado", tone: "failed" };
+    }
+
+    function drawFailed() {
+        const rows = visibleFailures();
+        $("groupFinalSummary").replaceChildren(...[
+            [new Set(rows.map(({ student }) => student.id)).size, "Seminaristas"],
+            [rows.length, "Materias reprobadas"],
+            [rows.filter(({ cell }) => cell.extra_score < minimum).length, "Aún no acreditadas"]
+        ].map(([value, label]) => {
+            const box = node("div");
+            box.append(node("strong", value), node("span", label));
+            return box;
+        }));
+        $("groupFinalNotice").textContent = rows.length ? "" : "No hay materias reprobadas para estos filtros.";
+        $("groupFinalNotice").hidden = Boolean(rows.length);
+        scroll.replaceChildren();
+        scroll.hidden = !rows.length;
+        if (!rows.length) return;
+
+        const table = node("table", null, "failed-grades-table");
+        const head = table.createTHead().insertRow();
+        for (const label of ["Seminarista", "Grupo", "Materia", "Final ordinaria", "Extraordinario", "Estado"]) {
+            head.append(headingCell(label, "col"));
+        }
+        const body = table.createTBody();
+        for (const { cell, student, course } of rows) {
+            const row = body.insertRow();
+            const name = headingCell(student.name, "row");
+            if (student.student_number || !cell.editable) {
+                name.append(node("small", [student.student_number, cell.editable ? "" : "Solo lectura"].filter(Boolean).join(" · ")));
+            }
+            row.append(name, node("td", cell.group_code ?? "Sin grupo"), node("td", course.name));
+
+            const ordinary = row.insertCell();
+            if (editing && cell.editable) editCell(ordinary, cell, student, course);
+            else ordinary.append(node("span", formatScore(cell.score), "ordinary-grade-failed"));
+
+            const extra = row.insertCell();
+            extra.append(node("span", cell.extra_score === null ? "—" : scale.format(cell.extra_score)));
+            if (!editing) {
+                const trigger = button(cell.editable ? "Editar" : "Ver", () => showDetail(cell, student, course, trigger));
+                trigger.id = "group-detail-" + cell.enrollment_id;
+                trigger.classList.add("failed-extra-action");
+                trigger.setAttribute("aria-expanded", "false");
+                trigger.setAttribute("aria-controls", "groupFinalDetail");
+                trigger.setAttribute("aria-label", (cell.editable ? "Editar" : "Ver") + " extraordinario de " +
+                    student.name + " en " + course.name);
+                extra.append(trigger);
+            }
+
+            const result = failedState(cell);
+            row.insertCell().append(node("span", result.label, "failed-status " + result.tone));
+        }
+        scroll.append(table);
+    }
+
+    function failedWorkbook(periodName) {
+        const rows = [
+            ["Materias reprobadas", periodName, groupSelect.selectedOptions[0].text, failedFilter.selectedOptions[0].text],
+            ["Seminarista", "Matrícula", "Grupo", "Materia", "Final ordinaria", "Extraordinario", "Estado", "Observación"]
+        ];
+        for (const { cell, student, course } of visibleFailures()) {
+            rows.push([student.name, student.student_number, cell.group_code ?? "Sin grupo", course.name,
+                decimal(cell.score / 10, true), cell.extra_score === null ? null : decimal(cell.extra_score / 10, cell.extra_score < minimum),
+                failedState(cell).label, cell.observation || null]);
+        }
+        return window.PortalGradeWorkbook.create([{ name: "Reprobados", rows, headingRow: 2, freezeColumns: 1,
+            widths: [32, 16, 14, 34, 18, 18, 24, 54], wrapColumn: 7 }]);
+    }
+
     function draw() {
         if (!model) return;
         closeDetail();
+        if (isFailedView()) { drawFailed(); return; }
         const summary = $("groupFinalSummary");
         const notices = [];
         if (model.snapshot.outside_count > 0) {
@@ -599,7 +744,7 @@
         reason.addEventListener("input", syncDialog);
         const periodName = catalog.periods.find(p => p.id === snapshot.period_id).name;
         actions.append(cancel, submit);
-        d.append(title, node("p", snapshot.group_code + " · " + periodName), list);
+        d.append(title, node("p", isFailedView() ? periodName : snapshot.group_code + " · " + periodName), list);
         if (!hasPending || needsReason) d.append(reasonLabel);
         if (!hasPending) d.append(confirmLabel);
         d.append(notice, actions);
@@ -616,18 +761,24 @@
             notice.className = "control-message";
             notice.textContent = "Guardando cambios en las calificaciones finales…";
             try {
-                const result = await rpc("portal_group_final_grades_save", {
-                    p_period: snapshot.period_id, p_group: snapshot.group_code, p_token: snapshot.token,
+                const result = await rpc(isFailedView() ? "portal_failed_final_grades_save" : "portal_group_final_grades_save", {
+                    ...selectedScope(), p_token: snapshot.token,
                     p_items: changes.map(({ cell, score }) => ({ enrollment_id: cell.enrollment_id, score })),
                     p_reason: reason.value.trim(), p_confirmed: true
                 });
                 if (version !== generation || d !== dialog) return;
                 if (result?.saved !== true || result.changed !== changes.length) throw new Error("Publicación sin confirmar");
-                const updated = snapshotModel(result.snapshot, snapshot.period_id, snapshot.group_code);
-                if (changes.some(({ cell, score }) => updated.cells.get(cell.enrollment_id)?.cell.score !== score)) {
+                const updated = isFailedView() ? failedModel(result.snapshot, snapshot.period_id)
+                    : snapshotModel(result.snapshot, snapshot.period_id, snapshot.group_code);
+                if (changes.some(({ cell, score }) => {
+                    const saved = updated.cells.get(cell.enrollment_id)?.cell;
+                    if (isFailedView() && (score === null || score >= minimum)) return Boolean(saved);
+                    return saved?.score !== score;
+                })) {
                     throw new Error("Calificación publicada sin confirmar");
                 }
                 model = updated;
+                if (isFailedView()) updateSelects();
                 closeDialog();
                 setEditing(false);
                 const savedText = hasPending
@@ -718,25 +869,25 @@
         sync();
         status("Preparando el Excel con las finales publicadas…");
         try {
-            const data = await rpc("portal_group_final_grades_read", scope);
+            const data = await rpc(readRpc(), scope);
             if (version !== generation) return;
-            model = parseCatalog(data, scope.p_period, scope.p_group);
+            model = parseRead(data, scope.p_period, scope.p_group);
             catalog = data;
             updateSelects();
             draw();
-            if (!model.students.length) {
-                status("Este grupo todavía no tiene seminaristas para exportar.");
+            if (isFailedView() ? !visibleFailures().length : !model.students.length) {
+                status(isFailedView() ? "No hay finales reprobadas para exportar." : "Este grupo todavía no tiene seminaristas para exportar.");
                 return;
             }
             const period = catalog.periods.find(p => p.id === scope.p_period).name;
-            const filename = (scope.p_group + "_" + period).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9_-]+/gi, "_");
-            const file = workbook(period);
+            const filename = (isFailedView() ? period : scope.p_group + "_" + period).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9_-]+/gi, "_");
+            const file = isFailedView() ? failedWorkbook(period) : workbook(period);
             if (downloadUrl) URL.revokeObjectURL(downloadUrl);
             const url = URL.createObjectURL(file);
             downloadUrl = url;
             const a = node("a");
             a.href = url;
-            a.download = "Calificaciones_" + filename + ".xlsx";
+            a.download = (isFailedView() ? "Reprobados_" : "Calificaciones_") + filename + ".xlsx";
             document.body.append(a);
             a.click();
             a.remove();
@@ -746,7 +897,7 @@
                     downloadUrl = undefined;
                 }
             }, 3000);
-            status("Excel preparado con las notas publicadas y las estadísticas del grupo.", "success");
+            status(isFailedView() ? "Excel preparado con los resultados filtrados." : "Excel preparado con las notas publicadas y las estadísticas del grupo.", "success");
         } catch (error) {
             if (version === generation && !checkAccess(error)) status(errorText(error), "error");
         } finally {
@@ -758,13 +909,16 @@
     }
 
     periodSelect.addEventListener("change", () => {
-        if (canLeave()) void load(periodSelect.value);
-        else updateSelects();
+        if (!canLeave()) { updateSelects(); return; }
+        if (isFailedView()) groupSelect.value = "";
+        void load(periodSelect.value);
     });
     groupSelect.addEventListener("change", () => {
+        if (isFailedView()) { draw(); sync(); return; }
         if (canLeave()) void load(periodSelect.value, groupSelect.value);
         else updateSelects();
     });
+    failedFilter.addEventListener("change", () => { draw(); sync(); });
     $("groupFinalRefresh").addEventListener("click", () => {
         if (canLeave()) {
             const scope = selectedScope();
@@ -788,7 +942,14 @@
     });
 
     window.PortalGroupFinals = Object.freeze({
-        open(options) { leave(); access = options; void load(); },
+        open(options) {
+            leave();
+            access = options;
+            $("failedGradesIntro").hidden = $("failedGradesFilter").hidden = !isFailedView();
+            $("groupFinalGrades").setAttribute("aria-label", isFailedView() ? "Materias reprobadas" : "Calificaciones finales por grupo");
+            void load(options.period);
+        },
+        period() { return catalog?.period_id ?? null; },
         leave,
         canLeave
     });
