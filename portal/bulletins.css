@@ -1,0 +1,51 @@
+.dashboard-page[data-view=boletin] .dashboard-heading > :not(.workspace-breadcrumb),
+.dashboard-page:has(#bulletinPermissions:not([hidden])) .dashboard-heading > :not(.workspace-breadcrumb),
+#bulletinPermissions:not([hidden]) ~ #managementSection { display:none; }
+.bulletins { grid-column:1/-1; width:min(960px,100%); min-width:0; margin:auto; color:var(--theme-ink); }
+.bulletins h1 { font-size:29px; font-weight:500; margin:0 0 22px; }
+.bulletins .dashboard-card { margin-bottom:18px; border-color:var(--theme-line); overflow:visible; }
+.bulletins h2, .bulletins strong { font-size:20px; }
+.bulletins p { margin:8px 0 18px; }
+.bulletins :is(button,a) { cursor:pointer; font-weight:600; }
+.bulletins button:disabled { opacity:.6; cursor:default; }
+.bulletins [role=status]:not(:empty) { margin-top:15px; font-weight:600; }
+.bulletin-row,.bulletin-toggle { display:flex; align-items:center; flex-wrap:wrap; gap:16px; }
+.bulletin-end { justify-content:flex-end; }
+.bulletin-grow { flex:1; overflow-wrap:anywhere; }
+.bulletin-avatar { border-radius:50%; width:58px; height:58px; display:grid; place-items:center; font-size:22px; color:var(--theme-accent); background:var(--theme-hover); }
+.bulletin-badge { border-radius:20px; background:var(--theme-success-bg,#dcf4ea); color:var(--theme-success,#136344); font-size:14px; padding:4px 12px; }
+.bulletin-fields { display:grid; grid-template-columns:180px 112px minmax(0,1fr); gap:16px; margin-bottom:20px; }
+.bulletin-fields label { font-weight:600; min-width:0; }
+.bulletin-fields :is(input,select,#editionMonth) { display:block; height:46px; width:100%; margin-top:5px; padding:10px 12px; font-weight:400; color:var(--theme-ink); background:var(--theme-input); border:1px solid var(--theme-line); border-radius:5px; }
+.bulletin-picker { position:relative; }
+#editionMonth { text-align:left; }
+#editionMonth::after { content:""; float:right; width:8px; height:8px; margin:3px 4px; border:solid currentColor; border-width:0 2px 2px 0; transform:rotate(45deg); }
+#monthOptions:not([hidden]) { position:absolute; z-index:5; top:100%; left:0; display:grid; grid-template-columns:repeat(3,1fr); padding:10px; width:395px; background:var(--theme-card); border:1px solid var(--theme-line); border-radius:8px; box-shadow:0 6px 20px #163b6629; }
+#monthOptions button,.bulletins .bulletin-link { color:var(--theme-accent); border:0; background:transparent; padding:0; text-align:left; }
+#monthOptions button { padding:11px 3px; text-align:center; border-radius:5px; font-weight:400; }
+#monthOptions button:hover { background:var(--theme-hover); }
+#monthOptions button[aria-pressed=true] { background:var(--theme-accent); color:var(--theme-card); }
+.bulletin-divider { padding:14px 0; border-top:1px solid var(--theme-line); }
+.bulletin-divider:last-child { padding-bottom:0; }
+.bulletin-divider b { width:190px; }
+.bulletin-toggle { cursor:pointer; padding:20px; background:var(--theme-hover); border:1px solid var(--theme-line); border-radius:6px; }
+.bulletin-toggle input { appearance:none; width:50px; height:28px; border:0; padding:4px; margin:0; background:#667789; border-radius:20px; cursor:pointer; }
+.bulletin-toggle input:checked { background:#006eb3; }
+.bulletin-toggle input::before { content:""; display:block; width:20px; height:20px; background:white; border-radius:50%; }
+.bulletin-toggle input:checked::before { transform:translateX(22px); }
+@media(max-width:720px){
+    .bulletins .dashboard-card { padding:16px; }
+    .bulletin-fields { grid-template-columns:minmax(0,1fr) 98px; gap:10px; }
+    .bulletin-fields label:last-child { grid-column:1/-1; }
+    #monthOptions:not([hidden]) { width:calc(100% + 108px); padding:4px; font-size:13px; grid-template-columns:repeat(2,1fr); }
+    .bulletin-toggle .bulletin-grow,.bulletin-divider .bulletin-grow,.bulletin-divider b { flex:0 0 100%; }
+    .bulletin-row { gap:10px; }
+    .bulletin-row .back-link { flex:auto; }
+    .bulletin-avatar { width:42px; height:42px; font-size:16px; }
+    .bulletins strong { font-size:17px; }
+}
+.bulletins .back-link.control-create { background:var(--theme-action,#006fba); color:var(--theme-action-ink,white); border-color:transparent; }
+.bulletins .back-link.control-create:not(:disabled):hover { background:var(--theme-action,#005995); }
+@media(max-width:720px){
+    .bulletins .bulletin-row.dashboard-card .bulletin-grow { flex:1 1 calc(100% - 60px); }
+}

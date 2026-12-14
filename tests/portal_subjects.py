@@ -121,6 +121,10 @@ async def fixture(browser, *, mobile=False, session=True, profile=None, rows=Non
                 status=200; data=[state['profile']] if state['profile'] else []
             elif path=='/rest/v1/rpc/portal_course_board_read':
                 status=200; data={'periods':[],'period_id':None,'subjects':[],'classes':[]}
+            elif path=='/rest/v1/rpc/portal_bulletin_current':
+                status=200; data='e358a3990a'
+            elif path=='/rest/v1/rpc/portal_bulletin_can_edit':
+                status=200; data=False
             elif path=='/rest/v1/rpc/portal_course_groups_read':
                 status=200; data={'items':state.get('course_groups',[])}
             elif path in ['/rest/v1/rpc/portal_group_final_grades_read', '/rest/v1/rpc/portal_report_card_read',
@@ -347,7 +351,7 @@ async def finished(context,state,label):
     assert all(method in ['GET','OPTIONS'] or '/auth/v1/' in url
                # Inicio del campus: lectura LMS y comprobación de limpieza de
                # archivos ya autorizada; esta fixture siempre tiene cola vacía.
-               or (method == 'POST' and url.endswith(('/rpc/portal_learning_read','/rpc/portal_admin_cleanup_files','/rpc/portal_formation_read','/rpc/portal_course_groups_read','/rpc/portal_course_board_read')))
+               or (method == 'POST' and url.endswith(('/rpc/portal_learning_read','/rpc/portal_admin_cleanup_files','/rpc/portal_formation_read','/rpc/portal_course_groups_read','/rpc/portal_course_board_read','/rpc/portal_bulletin_can_edit','/rpc/portal_bulletin_current','/rpc/portal_control_activity_read')))
                for method,url in state['requests']),state['requests']
     checks+=1
     print('PASS '+label,flush=True)

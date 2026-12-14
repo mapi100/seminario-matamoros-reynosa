@@ -7,7 +7,7 @@
     const breadcrumb = document.getElementById("workspaceBreadcrumb");
     const mobile = matchMedia("(max-width:760px)");
     const routes = {
-        inicio: "Inicio", "mis-materias": "Mis cursos", "materias-asignadas": "Mis cursos",
+        inicio: "Inicio", boletin: "Boletín", "mis-materias": "Mis cursos", "materias-asignadas": "Mis cursos",
         personas: "Personas", clases: "Clases", inscripciones: "Inscripciones",
         profesores: "Profesores", "catalogos-academicos": "Materias y periodos",
         kardex: "Kardex", etapas: "Etapas y semestres", expedientes: "Expedientes", actividad: "Actividad", "mi-perfil": "Mi perfil", curso: "Curso"
@@ -43,6 +43,7 @@
     }
 
     function clear() {
+        window.PortalBulletins?.clear();
         profile = undefined;
         delete document.body.dataset.portalRole;
         nav.hidden = true;
@@ -117,6 +118,7 @@
         window.PortalPersonalRecord?.navigate(route);
         if (route === "catalogos-academicos") window.PortalCourseOrganizer?.openRoute();
         else window.PortalCourseOrganizer?.leave();
+        window.PortalBulletins?.navigate(route);
         window.PortalLearning?.navigate();
         closeMenu();
         if (focus) {
@@ -131,7 +133,7 @@
         nav.hidden = false;
         syncMenu();
         for (const link of nav.querySelectorAll("a")) {
-            link.hidden = Boolean(link.dataset.roles && !link.dataset.roles.split(" ").includes(profile.role));
+            link.hidden = link.dataset.route === "boletin" || Boolean(link.dataset.roles && !link.dataset.roles.split(" ").includes(profile.role));
         }
         document.getElementById("welcomeTitle").textContent = "Bienvenido, " + profile.full_name;
         document.getElementById("workspaceUserName").textContent = profile.full_name;
@@ -141,6 +143,7 @@
         document.getElementById("workspaceCoursesLink").href = {
             student: "#mis-materias", professor: "#materias-asignadas", control_escolar: "#materias-asignadas"
         }[profile.role] || "#inicio";
+        window.PortalBulletins?.show(profile);
         navigate();
     }
 
