@@ -86,11 +86,8 @@
             return;
         }
         document.body.dataset.view = route;
-        if (profile.role === "student") {
-            // Compartir una sola trayectoria entre Inicio y Mi perfil.
-            const historyCard = document.getElementById("formationOwn");
-            if (route === "inicio") document.getElementById("learningSidebar").prepend(historyCard);
-            else if (route === "mi-perfil") document.getElementById("mi-perfil").after(historyCard);
+        if (profile.role === "student" && route === "inicio") {
+            document.getElementById("learningSidebar").prepend(document.getElementById("formationOwn"));
         }
         for (const panel of document.querySelectorAll("[data-screen]")) {
             panel.classList.toggle("view-hidden", !panel.dataset.screen.split(" ").includes(route));

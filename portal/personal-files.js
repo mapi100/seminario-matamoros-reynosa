@@ -12,19 +12,30 @@
     function mount(host,options){
         if(current?.host===host)return;clear();if(!host||!uuid.test(options.studentId))return;
         const s={host,student:options.studentId,alive:true,busy:false,locked:false,loaded:false,items:[],urls:new Set(),controller:new AbortController(),onBusy:options.onBusy};current=s;
+        const compact=options.compact===true;
         const count=node('p',undefined,'personal-files-count'),help=node('p','Hasta 10 PDF en total, de 5 MB por archivo. Solo el seminarista y Control Escolar pueden acceder. Los archivos se guardan al pulsar Subir PDF.','personal-files-help');
         const fields=node('div',undefined,'personal-files-upload'),typeLabel=node('label','Tipo de documento'),select=node('select');select.id='personalFileKind';
-        select.append(new Option('Selecciona el tipo de documento',''));for(const [name,types]of groups){const group=node('optgroup');group.label=name;for(const [key,label]of types)group.append(new Option(label,key));select.append(group);}typeLabel.append(select);
-        const fileLabel=node('label','Seleccionar PDF'),input=node('input');input.id='personalFileInput';input.type='file';input.accept='.pdf,application/pdf';input.multiple=true;fileLabel.append(input);
-        const tools=node('div',undefined,'personal-actions'),upload=button('Subir PDF',()=>void send(),'back-link control-create'),refresh=button('Actualizar archivos',()=>void load());upload.id='personalFilesUpload';refresh.id='personalFilesRefresh';tools.append(upload,refresh);
+        select.append(new Option(compact?'Selecciona un tipo':'Selecciona el tipo de documento',''));for(const [name,types]of groups){const group=node('optgroup');group.label=name;for(const [key,label]of types)group.append(new Option(label,key));select.append(group);}typeLabel.append(select);
+        const fileLabel=node('label','Seleccionar PDF'),input=node('input');input.id='personalFileInput';input.type='file';input.accept='.pdf,application/pdf';input.multiple=true;if(compact){
+            fileLabel.textContent='Archivo';
+            const pick=node('span','Seleccionar PDF','filepick');
+            const icon=document.createElementNS('http://www.w3.org/2000/svg','svg');
+            icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('aria-hidden','true');
+            const path=document.createElementNS(icon.namespaceURI,'path');
+            path.setAttribute('d','M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5');
+            icon.append(path);pick.prepend(icon);pick.append(input);fileLabel.append(pick);
+        }else fileLabel.append(input);
+        const tools=node('div',undefined,'personal-actions'),upload=button('Subir PDF',()=>void send(),'back-link control-create'),refresh=button(compact?'Actualizar':'Actualizar archivos',()=>void load(true));upload.id='personalFilesUpload';refresh.id='personalFilesRefresh';tools.append(upload,refresh);
         const selected=node('p',undefined,'personal-files-help'),message=node('p',undefined,'control-message'),list=node('div',undefined,'personal-files-groups');message.id='personalFilesStatus';message.setAttribute('role','status');message.setAttribute('aria-live','polite');list.id='personalFilesList';
-        fields.append(typeLabel,fileLabel);host.append(help,count,fields,selected,tools,message,list);
+        fields.append(typeLabel,fileLabel);if(!compact)host.append(help);host.append(count,fields,selected,tools,message,list);
         function live(){if(!s.alive||current!==s)throw new DOMException('Operación cancelada','AbortError');}
-        function note(text,error=false){if(!s.alive)return;message.textContent=text;message.className='control-message'+(error?' error':'');}
+        function note(text,error=false){if(!s.alive)return;message.textContent=compact?text.replace('Actualizar archivos','Actualizar'):text;message.className='control-message'+(error?' error':'');}
         function sync(){if(!s.alive)return;host.setAttribute('aria-busy',String(s.busy));input.disabled=select.disabled=s.busy||s.locked||!s.loaded||s.items.length>=maxFiles;
             upload.disabled=s.busy||s.locked||!s.loaded||!input.files.length||!kinds.has(select.value)||s.items.length>=maxFiles;refresh.disabled=s.busy;
             for(const b of list.querySelectorAll('button'))b.disabled=s.busy||s.locked;
-            selected.textContent=input.files.length?input.files.length+' PDF seleccionados; se guardarán con el tipo elegido.':'';
+            selected.textContent=compact
+                ? Array.from(input.files,file=>file.name).join(' · ')
+                : input.files.length?input.files.length+' PDF seleccionados; se guardarán con el tipo elegido.':'';
         }
         function busy(value){s.busy=value;sync();s.onBusy?.();}
         function forbidden(error){if(error?.source==='storage')return false;if(error?.code==='42501'||[401,403].includes(Number(error?.status||error?.statusCode))){clear();void options.onForbidden?.();return true;}return false;}
@@ -36,11 +47,11 @@
             for(const [title,types]of groups){const block=node('section',undefined,'personal-files-group'),ul=node('ul');block.append(node('h3',title));const rows=s.items.filter(f=>types.some(([key])=>key===f.kind));
                 for(const f of rows){const li=node('li'),info=node('div'),actions=node('div',undefined,'personal-actions');info.append(node('strong',kinds.get(f.kind)),node('p',f.name+' · '+Math.ceil(f.size/1024)+' KB'));
                     if(f.state==='ready'){actions.append(button('Descargar',()=>void download(f)));}else info.append(node('p',f.state==='pending'?'Carga incompleta. Actualiza para comprobarla o límpiala antes de volver a subir.':'Eliminación pendiente. Pulsa Completar eliminación para liberar el espacio.','personal-files-pending'));
-                    actions.append(button(f.state==='ready'?'Quitar archivo':f.state==='pending'?'Limpiar carga incompleta':'Completar eliminación',()=>void remove(f),'back-link personal-files-remove'));li.append(info,actions);ul.append(li);}
-                if(!rows.length)block.append(node('p',title==='Formación previa'?'Aquí puedes guardar certificados de preparatoria y títulos universitarios, si corresponde.':title==='Seguro médico'?'Aquí puedes guardar tu constancia o póliza de seguro médico.':'Todavía no hay documentos en este apartado.','personal-files-help'));else block.append(ul);list.append(block);}
+                    actions.append(button(f.state==='ready'?(compact?'Quitar':'Quitar archivo'):f.state==='pending'?'Limpiar carga incompleta':'Completar eliminación',()=>void remove(f),'back-link personal-files-remove'));li.append(info,actions);ul.append(li);}
+                if(!rows.length)block.append(node('p',compact?'Sin archivos':title==='Formación previa'?'Aquí puedes guardar certificados de preparatoria y títulos universitarios, si corresponde.':title==='Seguro médico'?'Aquí puedes guardar tu constancia o póliza de seguro médico.':'Todavía no hay documentos en este apartado.','personal-files-help'));else block.append(ul);list.append(block);}
         }
-        async function load(){if(s.busy||!s.alive)return;busy(true);s.loaded=false;note('Consultando archivos privados…');
-            try{const data=await rpc('list');if(data?.student_id!==s.student||data.max_files!==maxFiles||data.max_size!==maxSize||!Array.isArray(data.items)||data.items.length>maxFiles||!data.items.every(valid)||new Set(data.items.map(f=>f.id)).size!==data.items.length)throw new Error('Respuesta inválida');s.items=data.items;s.loaded=true;s.locked=false;input.value='';draw();note('Archivos actualizados.');}
+        async function load(manual=false){if(s.busy||!s.alive)return;busy(true);s.loaded=false;note('Consultando archivos privados…');
+            try{const data=await rpc('list');if(data?.student_id!==s.student||data.max_files!==maxFiles||data.max_size!==maxSize||!Array.isArray(data.items)||data.items.length>maxFiles||!data.items.every(valid)||new Set(data.items.map(f=>f.id)).size!==data.items.length)throw new Error('Respuesta inválida');s.items=data.items;s.loaded=true;s.locked=false;input.value='';draw();note(compact&&!manual?'':'Archivos actualizados.');}
             catch(error){if(s.alive&&!forbidden(error)){s.loaded=false;s.locked=true;list.replaceChildren();count.textContent='';note(readError(error),true);}}
             finally{if(s.alive)busy(false);}
         }

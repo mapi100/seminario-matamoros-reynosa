@@ -66,7 +66,13 @@ async def fixture(browser,role='student',mobile=False,with_file=False,theme=None
  if theme:await page.evaluate('(v)=>localStorage.setItem("seminario.portal.theme",v)',theme);await page.reload()
  await p.open_record(page,role)
  return c,page,state,data,x
-async def open_files(page):await page.get_by_role('tab',name='Archivos',exact=True).click();await expect(page.locator('#personalFilesStatus')).to_contain_text('Archivos actualizados')
+async def open_files(page):
+ if await page.locator('#studentPicker').is_visible():
+  await page.locator('#studentPicker summary').click()
+  await page.locator('#studentChoices button').last.click()
+ else:await page.get_by_role('tab',name='Archivos',exact=True).click()
+ await expect(page.locator('#personalFilesList .personal-files-group')).to_have_count(4)
+ await expect(page.locator('.personal-files-host')).to_have_attribute('aria-busy','false')
 async def choose(page,name='Boleta.pdf',kind='bautismo',content=PDF,count=1):
  await page.locator('#personalFileKind').select_option(kind)
  await page.locator('#personalFileInput').set_input_files([{'name':name if count==1 else str(i)+name,'mimeType':'application/pdf','buffer':content}for i in range(count)])
@@ -94,8 +100,8 @@ async def main():
   assert x['items'][previous]and x['calls'][-1][1]['p_student']==other;await done(c,state,data,x,'Control cambia de expediente sin conservar documentos del alumno anterior')
 
   c,page,state,data,x=await fixture(browser,with_file=True);await open_files(page)
-  page.once('dialog',lambda d:d.dismiss());await page.get_by_role('button',name='Quitar archivo',exact=True).click();assert not any(a=='remove'for a,_ in x['calls'])
-  page.once('dialog',lambda d:d.accept());await page.get_by_role('button',name='Quitar archivo',exact=True).click();await expect(page.locator('#personalFilesStatus')).to_contain_text('Archivo retirado');assert not x['objects'];await done(c,state,data,x,'Quitar exige confirmar y limpia Storage antes de liberar el registro')
+  page.once('dialog',lambda d:d.dismiss());await page.get_by_role('button',name='Quitar',exact=True).click();assert not any(a=='remove'for a,_ in x['calls'])
+  page.once('dialog',lambda d:d.accept());await page.get_by_role('button',name='Quitar',exact=True).click();await expect(page.locator('#personalFilesStatus')).to_contain_text('Archivo retirado');assert not x['objects'];await done(c,state,data,x,'Quitar exige confirmar y limpia Storage antes de liberar el registro')
 
   for name,content,text in [('x.docx',PDF,'únicamente PDF'),('x.pdf',b'No es un PDF','cabecera PDF'),('grande.pdf',b'x'*(5242881),'únicamente PDF')]:
    c,page,state,data,x=await fixture(browser);await open_files(page);await choose(page,name=name,content=content);await page.locator('#personalFilesUpload').click();await expect(page.locator('#personalFilesStatus')).to_contain_text(text);assert not any(a=='reserve'for a,_ in x['calls']);await done(c,state,data,x,'Archivo inválido se rechaza antes de subir: '+name)
@@ -104,14 +110,14 @@ async def main():
   x['items'][target].append(row(target,10));await page.locator('#personalFilesRefresh').click();await expect(page.locator('#personalFileInput')).to_be_disabled();await done(c,state,data,x,'Límite de diez cuenta todos los apartados y bloquea nuevas cargas')
 
   for fail in ['reserve','upload','complete','upload403']:
-   c,page,state,data,x=await fixture(browser);await open_files(page);await choose(page);x['fail']=fail;await page.locator('#personalFilesUpload').click();await expect(page.locator('#personalFilesStatus')).to_contain_text('Actualizar archivos');await expect(page.locator('#personalFilesUpload')).to_be_disabled()
+   c,page,state,data,x=await fixture(browser);await open_files(page);await choose(page);x['fail']=fail;await page.locator('#personalFilesUpload').click();await expect(page.locator('#personalFilesStatus')).to_contain_text('Actualizar');await expect(page.locator('#personalFilesUpload')).to_be_disabled()
    assert len([a for a,_ in x['calls']if a=='reserve'])==1;await page.locator('#personalFilesRefresh').click();await expect(page.locator('#personalFilesStatus')).to_contain_text('Archivos actualizados');await expect(page.locator('#personalRecordSection')).to_be_visible()
    if fail=='complete':await expect(page.locator('#personalFilesList').get_by_role('button',name='Descargar',exact=True)).to_have_count(1)
    else:
     page.once('dialog',lambda d:d.accept());await page.get_by_role('button',name='Limpiar carga incompleta',exact=True).click();await expect(page.locator('#personalFilesStatus')).to_contain_text('Archivo retirado')
    await done(c,state,data,x,'Respuesta '+fail+' incierta se revisa/limpia sin reenvío automático ni duplicados')
 
-  c,page,state,data,x=await fixture(browser,with_file=True);await open_files(page);x['fail']='delete';page.once('dialog',lambda d:d.accept());await page.get_by_role('button',name='Quitar archivo',exact=True).click();await expect(page.locator('#personalFilesStatus')).to_contain_text('No se pudo confirmar la eliminación');await page.locator('#personalFilesRefresh').click();page.once('dialog',lambda d:d.accept());await page.get_by_role('button',name='Completar eliminación',exact=True).click();await expect(page.locator('#personalFilesStatus')).to_contain_text('Archivo retirado');await done(c,state,data,x,'Eliminación interrumpida conserva estado recuperable y libera el lugar al terminar')
+  c,page,state,data,x=await fixture(browser,with_file=True);await open_files(page);x['fail']='delete';page.once('dialog',lambda d:d.accept());await page.get_by_role('button',name='Quitar',exact=True).click();await expect(page.locator('#personalFilesStatus')).to_contain_text('No se pudo confirmar la eliminación');await page.locator('#personalFilesRefresh').click();page.once('dialog',lambda d:d.accept());await page.get_by_role('button',name='Completar eliminación',exact=True).click();await expect(page.locator('#personalFilesStatus')).to_contain_text('Archivo retirado');await done(c,state,data,x,'Eliminación interrumpida conserva estado recuperable y libera el lugar al terminar')
 
   c,page,state,data,x=await fixture(browser);await page.locator('#personal-full_name').fill('Borrador sin guardar');await open_files(page);await choose(page);await page.locator('#personalFilesUpload').click();await expect(page.locator('#personalFilesStatus')).to_contain_text('1 PDF guardados');await page.get_by_role('tab',name='Identificación',exact=True).click();await expect(page.locator('#personal-full_name')).to_have_value('Borrador sin guardar');await expect(page.locator('#personalDirty')).to_have_text('Cambios sin guardar');await done(c,state,data,x,'Subir PDF no descarta ni guarda el borrador de datos personales')
 

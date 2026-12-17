@@ -47,6 +47,7 @@
     function clear() {
         generation++;profile=undefined;recheck=undefined;for(const c of controllers)c.abort();controllers.clear();leave();
         $("formationOwn").hidden=true;$("formationOwnSummary").replaceChildren();
+        $("studentHistory").replaceChildren();
         $("formationPeriod").replaceChildren();$("formationSearch").value="";$("formationFilter").value="";periods=[];
     }
     function historyList(items, target, compact = false) {
@@ -67,6 +68,7 @@
         target.append(list);
     }
     function ownHistory(items) {
+        historyList(items, $("studentHistory"), true);
         // La consulta devuelve primero el periodo más reciente.
         const target = $("formationOwnSummary");
         historyList(items.slice(0, 1), target, true);
@@ -82,10 +84,11 @@
     }
     async function own() {
         const g=generation;
+        $("studentHistory").textContent="Consultando trayectoria…";
         try {const result=await rpc("portal_formation_read",{p_resource:"own"});if(!profile||g!==generation)return;
             if(!validHistory(result?.history))throw new Error("Trayectoria inválida");
             ownHistory(result.history);$("formationOwn").hidden=false;
-        } catch(error) {if(profile&&g===generation){$("formationOwn").hidden=false;failure(error,$("formationOwnSummary"));}}
+        } catch(error) {if(profile&&g===generation){$("formationOwn").hidden=false;failure(error,$("formationOwnSummary"));$("studentHistory").textContent=$("formationOwnSummary").textContent;}}
     }
     function semesterOptions(code,value="") {
         const s=stage(code),select=$("formationSemester");select.replaceChildren(new Option("Selecciona semestre",""));
