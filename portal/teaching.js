@@ -67,9 +67,10 @@
         clearRoster();
         position.after(section);
         section.dataset.screen = "inicio materias-asignadas";
-        document.getElementById("teachingTitle").textContent = "Mis cursos";
+        document.getElementById("teacherHeading").textContent = "Mis cursos";
         document.getElementById("teachingIntro").textContent = "Organiza los contenidos, las tareas y el seguimiento de tus seminaristas.";
         section.hidden = true;
+        document.getElementById("teacherCount").textContent = "";
         link.hidden = true;
         section.setAttribute("aria-busy", "false");
         list.replaceChildren();
@@ -102,6 +103,12 @@
         }
         const button = document.createElement("button");
         button.type = "button";
+        if (document.body.dataset.portalRole === "professor") {
+            const meta = document.createElement("div");
+            meta.className = "teaching-meta";
+            meta.append(item.querySelector(".teaching-code"), item.querySelector(".teaching-period"));
+            item.prepend(meta);
+        }
         button.className = "back-link teaching-open";
         button.textContent = "Ver seminaristas";
         button.setAttribute("aria-expanded", "false");
@@ -162,7 +169,8 @@
             list.append(...cards);
             offset += cards.length;
             more.hidden = data.length <= pageSize;
-            status.textContent = offset
+            if (offset && document.body.dataset.portalRole === "professor") status.textContent = "";
+            else status.textContent = offset
                 ? offset + (offset === 1 ? " materia asignada mostrada." : " materias asignadas mostradas.")
                 : "Todavía no tienes materias asignadas.";
         } catch {
@@ -244,7 +252,9 @@
             for (const id of pageIds) shownStudents.add(id);
             rosterOffset += items.length;
             rosterMore.hidden = data.length <= pageSize;
-            rosterStatus.textContent = rosterOffset
+            if (rosterOffset && document.body.dataset.portalRole === "professor") {
+                rosterStatus.textContent = rosterOffset + (rosterOffset === 1 ? " seminarista" : " seminaristas");
+            } else rosterStatus.textContent = rosterOffset
                 ? rosterOffset + (rosterOffset === 1 ? " seminarista mostrado." : " seminaristas mostrados.")
                 : "No hay seminaristas activos inscritos en esta materia y periodo.";
         } catch {
@@ -271,11 +281,13 @@
         if (!profile || !uuid.test(profile.id || "") || !["professor", "control_escolar"].includes(profile.role)) return;
         recheckAccess = verifyAccess;
         professorId = profile.id;
+        link.textContent = profile.role === "professor" ? "Mis cursos" : "Ver mis cursos";
+        document.getElementById("teacherSearch").placeholder = profile.role === "professor" ? "Buscar materia" : "Escribe el nombre o código";
         if (profile.role === "control_escolar") {
             // Debajo del directorio general, en el mismo orden visual y de teclado.
             document.getElementById("classDirectory").after(section);
             section.dataset.screen = "materias-asignadas";
-            document.getElementById("teachingTitle").textContent = "Mis cursos como profesor";
+            document.getElementById("teacherHeading").textContent = "Mis cursos como profesor";
             document.getElementById("teachingIntro").textContent = "Estas son las materias que impartes. Entra para agregar materiales, capturar calificaciones o consultar a tus seminaristas.";
         }
         section.hidden = false;

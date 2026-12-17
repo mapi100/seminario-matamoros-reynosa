@@ -56,6 +56,7 @@ async def finished(context, state, label, *, allow_student=False):
     for method, url in state['requests']:
         assert (method in ['GET', 'OPTIONS'] or '/auth/v1/' in url
                 or (method == 'POST' and url.endswith(('/rpc/get_teaching_roster', '/rpc/portal_learning_read',
+                                                     '/rpc/portal_bulletin_current', '/rpc/portal_bulletin_can_edit',
                                                      '/rpc/portal_course_groups_read', '/rpc/portal_formation_read')))), (method, url)
     checks += 1
     print('PASS ' + label, flush=True)
@@ -76,12 +77,15 @@ async def main():
         await expect(page.locator('#subjectsSection')).to_be_hidden()
         await expect(page.locator('#teachingLink')).to_be_visible()
         await expect(page.locator('.teaching-card')).to_have_count(2)
+        await expect(page.locator('#teachingTitle')).to_have_text('Mis cursos (2)')
+        await expect(page.locator('#welcomeTitle')).to_have_text('Bienvenido, Profesor')
         await expect(page.locator('#rosterSection')).to_be_hidden()
         assert state['teaching_requests'][0]['query']['order'] == ['created_at.desc,id.asc']
         assert state['teaching_requests'][0]['query'].get('offset') == ['0']
         assert state['teaching_requests'][0]['query'].get('limit') == ['21']
         assert not state['roster_requests']
         await open_roster(page)
+        await expect(page.locator('#rosterStatus')).to_have_text('2 seminaristas')
         assert await page.locator('.roster-student').all_text_contents() == [student(1)['student_name'], student(2)['student_name']]
         assert state['roster_requests'] == [{'p_assignment_id': course(1)['id'], 'p_offset': 0, 'p_limit': 21}]
         await page.screenshot(path=str(harness.ARTIFACTS/'professor-desktop.png'), full_page=True)

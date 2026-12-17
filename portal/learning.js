@@ -132,7 +132,7 @@
         return article;
     }
     function renderAnnouncements(target, items, compact = false) {
-        if (!items.length) return empty(target, compact && profile.role === "student" ? "Sin anuncios." : "Aquí aparecerán los anuncios publicados para tu comunidad y tus cursos.");
+        if (!items.length) return empty(target, profile.role === "professor" ? "Sin anuncios" : compact && profile.role === "student" ? "Sin anuncios." : "Aquí aparecerán los anuncios publicados para tu comunidad y tus cursos.");
         for (const item of items.slice(0, compact ? 5 : 100)) target.append(announcementCard(item, !compact && canManage()));
         if (compact && items.length > 5) target.append(paragraph("Abre cada curso para consultar todos sus anuncios.", "learning-meta"));
     }
@@ -144,7 +144,7 @@
         const content = node("div");
         content.append(link(item.title, coursePath(item.course_id, "tareas", item.id), "learning-work-title"));
         content.append(paragraph(item.course_name || "", "learning-meta"));
-        content.append(paragraph((submitted ? "Entregada · " : late ? "Fecha vencida · " : "Entrega · ") + date(item.due_at), "learning-meta" + (late ? " overdue" : "")));
+        content.append(paragraph((submitted ? "Entregada · " : late ? (profile.role === "professor" ? "Vencida · " : "Fecha vencida · ") : "Entrega · ") + date(item.due_at), "learning-meta" + (late ? " overdue" : "")));
         row.append(content);
         return row;
     }
@@ -162,7 +162,8 @@
         prev.setAttribute("aria-label", "Mes anterior");
         const next = button("›", () => { calendarMonth = new Date(month.getFullYear(), month.getMonth() + 1, 1); target.replaceChildren(); renderCalendar(target, entries, calendarMonth); }, "learning-calendar-arrow");
         next.setAttribute("aria-label", "Mes siguiente");
-        heading.append(prev, node("h3", new Intl.DateTimeFormat("es-MX", { month: "long", year: "numeric" }).format(month)), next);
+        const monthLabel = new Intl.DateTimeFormat("es-MX", { month: "long", year: "numeric" }).format(month);
+        heading.append(prev, node("h3", profile.role === "professor" ? monthLabel.replace(" de ", " ") : monthLabel), next);
         calendar.append(heading);
         const grid = node("div", undefined, "learning-calendar-grid");
         for (const day of ["L", "M", "M", "J", "V", "S", "D"]) grid.append(node("span", day, "learning-calendar-weekday"));
@@ -191,6 +192,7 @@
         readOnlyDialog(new Intl.DateTimeFormat("es-MX", { dateStyle: "full" }).format(when), content);
     }
     function workTitle() {
+        if (profile.role === "professor") return dashboard ? "Pendientes (" + dashboard.work.length + ")" : "Pendientes";
         return profile.role === "student" ? "Próximas entregas" : "Trabajo pendiente";
     }
     function renderDashboard() {
@@ -211,7 +213,7 @@
         if (work) {
             work.replaceChildren(); widgetHeader(work, workTitle());
             if (dashboard.work.length) { const list = node("ul", undefined, "learning-work-list"); list.append(...dashboard.work.slice(0, 20).map(workCard)); work.append(list); }
-            else empty(work, profile.role === "student" ? "No tienes tareas pendientes." : "Aquí aparecerán las fechas de entrega de tus cursos.");
+            else empty(work, profile.role === "professor" ? "Sin pendientes" : profile.role === "student" ? "No tienes tareas pendientes." : "Aquí aparecerán las fechas de entrega de tus cursos.");
         }
         if (calendar) {
             calendar.replaceChildren(); widgetHeader(calendar, "Calendario");
