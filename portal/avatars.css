@@ -1,0 +1,62 @@
+/* Iniciales legibles en los tres temas, sin añadir texto a listas ni exportaciones. */
+.account-face { --h:209; flex:none; display:inline-grid; place-items:center; width:36px; height:36px;
+    border-radius:50%; overflow:hidden; font:600 13px/1 Arial,sans-serif; box-shadow:0 0 0 1px #63799530 }
+.account-face[data-tone="1"] { --h:153 }
+.account-face[data-tone="2"] { --h:268 }
+.account-face[data-tone="3"] { --h:27 }
+.account-face[data-tone="4"] { --h:350 }
+.account-face[data-tone="5"] { --h:184 }
+.account-face[data-tone="6"] { --h:232 }
+.account-face[data-tone="7"] { --h:311 }
+.account-face[data-tone="8"] { --h:48 }
+.account-face[data-tone="9"] { --h:93 }
+:root body .account-face[data-tone] { background:hsl(var(--h) 68% 92%); color:hsl(var(--h) 70% 21%) }
+:root[data-theme-tone=dark] body .account-face[data-tone] { background:hsl(var(--h) 47% 21%); color:hsl(var(--h) 83% 87%) }
+.account-face:empty::before { content:attr(data-letters) }
+.account-face img { display:block; width:100%; height:100%; object-fit:cover }
+#workspaceAvatar.account-face { width:32px; height:32px }
+.avatar-name { display:inline-flex; align-items:center; gap:9px; max-width:100%; vertical-align:middle; white-space:normal; line-height:1.35; text-align:left }
+.avatar-name>span:last-child { overflow-wrap:anywhere; min-width:0 }
+th .account-face,.management-row .account-face { width:30px; height:30px; font-size:11px }
+.avatar-author { margin:10px 0; font-size:14px; font-weight:600; color:var(--theme-ink) }
+#avatarIdentity { display:flex; align-items:center; gap:20px; min-width:0 }
+#avatarIdentity>div:not(.avatar-edit) { min-width:0 }
+#avatarIdentity>.account-face { width:72px; height:72px; font-size:21px }
+#profilePhoto:empty { display:none }
+.avatar-edit { position:relative; width:fit-content; flex:none; line-height:0 }
+.avatar-edit .account-face { width:106px; height:106px; font-size:28px }
+.avatar-edit .avatar-camera { position:absolute; display:grid; place-items:center; bottom:0; right:0;
+    border:2px solid var(--theme-card); border-radius:50%; width:36px; height:36px; background:#07659a; color:white; cursor:pointer; padding:0 }
+.avatar-camera:focus-visible { outline:3px solid var(--theme-ring); outline-offset:2px }
+.avatar-remove { background:none; border:0; color:var(--theme-error,#a32d32); padding:6px; cursor:pointer }
+#avatarEditor { width:min(430px,94vw); max-height:94dvh; margin:auto; padding:22px; border-radius:15px;
+    background:var(--theme-card); color:var(--theme-ink); border:1px solid var(--theme-line); overflow:auto }
+#avatarEditor::backdrop { background:#030c1ac4 }
+#avatarEditor h2 { font-size:22px; margin:0 0 14px }
+#avatarEditor p { font-size:14px; margin:12px 0; color:var(--theme-muted) }
+#avatarEditor canvas { display:block; touch-action:none; cursor:move; width:min(100%,41dvh); margin:14px auto 0;
+    aspect-ratio:1; background:#fff; border-radius:5px; mask-image:radial-gradient(circle closest-side,#000 99%,#0005 100%) }
+#avatarEditor section { background:var(--theme-raised); padding:1px 10px 12px; margin-top:12px; border-radius:8px }
+#avatarEditor .photo-tools { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px }
+#avatarEditor label { display:flex; gap:6px; align-items:center; flex:1; min-width:125px }
+#avatarEditor input[type=range] { min-width:0; width:100%; accent-color:var(--theme-accent); min-height:40px }
+#avatarEditor button { font:600 14px Arial; padding:9px 12px; min-height:42px; background:var(--theme-card); color:var(--theme-accent); border:1px solid var(--theme-line); border-radius:7px; cursor:pointer }
+#avatarEditor #savePhoto { background:var(--theme-action,#075d89); color:var(--theme-action-ink,white); border-color:transparent }
+#avatarEditor #dropPhoto { color:var(--theme-error,#a32d32) }
+#avatarEditor button:disabled { opacity:.55; cursor:default }
+@media(max-width:700px){
+    .avatar-name { gap:7px }
+    .account-face { width:31px; height:31px; font-size:11px }
+    .avatar-edit .account-face { width:clamp(60px,21vw,84px); height:clamp(60px,21vw,84px); font-size:21px }
+    .avatar-edit .avatar-camera { width:32px; height:32px }
+    #avatarIdentity { gap:13px }
+    #avatarIdentity>.account-face { width:48px; height:48px; font-size:16px }
+    #avatarEditor { padding:15px }
+}
+:root[data-theme-tone=dark] body .learning-participants li { color:var(--theme-ink) }
+:root[data-theme-tone=dark] body .learning-files { background:var(--theme-raised); color:var(--theme-ink) }
+.management-professor summary:has(.avatar-name) { display:flex; align-items:center; flex-wrap:wrap; gap:6px }
+.management-professor summary:has(.avatar-name)::before { content:"▸"; color:var(--theme-muted) }
+.management-professor details[open]>summary:has(.avatar-name)::before { content:"▾" }
+.management-professor summary:has(.avatar-name)::-webkit-details-marker { display:none }
+[data-portal-role=control_escolar] #profilePhoto { margin-bottom:18px }

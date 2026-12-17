@@ -50,6 +50,7 @@
             const row = body.insertRow();
             const name = el('th', student.name);
             name.scope = 'row';
+            window.PortalAvatars?.bind(name,student.enrollment_id,'enrollment');
             const cell = el('td');
             const input = el('input');
             input.type = 'number';

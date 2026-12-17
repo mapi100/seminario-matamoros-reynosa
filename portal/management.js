@@ -33,6 +33,8 @@
         else if(kind==="events"){info.append(element("h3",actions[row.action]||"Cambio de administración"),element("p",row.actor_name+" · "+dateFormat.format(new Date(row.created_at))));}
         else{info.append(element("h3",row.full_name),element("p",row.subject_name+" · "+row.period_name));if(kind==="enrollments")info.append(element("p",typeof row.published_score==="number"&&Number.isFinite(row.published_score)&&row.published_score>=0&&row.published_score<=100?"Calificación publicada: "+window.PortalGradeScale.format(row.published_score)+" / 10":"Sin calificación publicada"));buttons.append(button(row.active?"Dar de baja":"Reactivar",()=>openModal(kind==="enrollments"?"enrollment_state":"assignment_state",row)));}
         if(kind!=="events")info.append(element("span",row.active?"Activo":"Inactivo","status-pill"+(row.active?"":" inactive")));
+        if(kind==="people") window.PortalAvatars?.bind(info.firstElementChild,row.id,"person",true);
+        if(kind==="enrollments") window.PortalAvatars?.bind(info.firstElementChild,row.person_id);
         node.append(info,buttons);return node;
     }
     async function read(kind,search="",from=0,limit=30,signal,role="") {
@@ -56,7 +58,7 @@
     function professorGroups(rows){
         const groups=new Map();for(const row of rows){if(!groups.has(row.person_id))groups.set(row.person_id,{name:row.full_name,rows:[]});groups.get(row.person_id).rows.push(row);}
         const nodes=[];for(const [id,group] of [...groups].sort((a,b)=>a[1].name.localeCompare(b[1].name,"es")||a[0].localeCompare(b[0]))){
-            const li=element("li",undefined,"management-professor"),details=element("details"),summary=element("summary"),name=element("h3",group.name),count=element("span",group.rows.length+(group.rows.length===1?" clase":" clases"));summary.append(name,count);details.append(summary);
+            const li=element("li",undefined,"management-professor"),details=element("details"),summary=element("summary"),name=element("h3",group.name),count=element("span",group.rows.length+(group.rows.length===1?" clase":" clases"));window.PortalAvatars?.bind(name,id);summary.append(name,count);details.append(summary);
             const body=element("div",undefined,"management-professor-body");body.append(button("Asignar otra clase",()=>openModal("assign",{person_id:id,full_name:group.name})));
             const periods=new Map();for(const row of group.rows){if(!periods.has(row.period_name))periods.set(row.period_name,[]);periods.get(row.period_name).push(row);}
             for(const [period,classes] of periods){const section=element("section"),list=element("ul");section.append(element("h4",period));for(const row of classes){const item=element("li",undefined,"management-professor-class"),info=element("div");info.append(element("strong",row.subject_name),element("span",row.active?"Activa":"Inactiva","status-pill"+(row.active?"":" inactive")));const actions=element("div",undefined,"row-actions");actions.append(button(row.active?"Dar de baja":"Reactivar",()=>openModal("assignment_state",row)));if(row.active){const enter=element("a","Entrar al curso","back-link");enter.href="#curso/"+row.class_id+"/inicio";actions.append(enter);}item.append(info,actions);list.append(item);}section.append(list);body.append(section);}details.append(body);li.append(details);nodes.push(li);

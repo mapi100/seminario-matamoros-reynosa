@@ -96,6 +96,7 @@ async def open_group(page):
     await page.locator('#workspaceNav [data-route="kardex"]').click()
     await expect(page.locator('#kardexByGroup')).to_have_attribute('aria-pressed', 'true')
     await expect(page.locator('#groupFinalTable tbody tr')).to_have_count(3)
+    await expect(page.locator('#groupFinalTable .account-face')).to_have_count(0)
 
 
 async def export_check(page):
