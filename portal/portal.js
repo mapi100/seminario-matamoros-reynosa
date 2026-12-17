@@ -31,7 +31,9 @@
 
     document.getElementById("currentYear").textContent = new Date().getFullYear();
 
+    let noticeTimer;
     function showMessage(message, type = "info") {
+        clearTimeout(noticeTimer);
         loginMessage.textContent = message;
         loginMessage.className = message
             ? "login-message visible " + type
@@ -41,6 +43,10 @@
     function showInitialNotice() {
         if (Object.hasOwn(notices, requestedNotice)) {
             showMessage(...notices[requestedNotice]);
+            if (requestedNotice === "sesion_cerrada") {
+                loginMessage.classList.add("signed-out");
+                noticeTimer = setTimeout(() => showMessage(""), 5000);
+            }
         } else {
             showMessage("");
         }
@@ -56,7 +62,6 @@
 
     function hidePassword() {
         passwordInput.type = "password";
-        togglePasswordButton.textContent = "Mostrar";
         togglePasswordButton.setAttribute("aria-label", "Mostrar contraseña");
     }
 
@@ -109,7 +114,6 @@
     togglePasswordButton.addEventListener("click", function () {
         if (passwordInput.type === "password") {
             passwordInput.type = "text";
-            togglePasswordButton.textContent = "Ocultar";
             togglePasswordButton.setAttribute("aria-label", "Ocultar contraseña");
         } else {
             hidePassword();

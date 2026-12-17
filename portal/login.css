@@ -1,0 +1,63 @@
+/* Acceso al portal. La activación y el panel conservan su disposición. */
+body.access-page { min-height:100svh; font-family:Arial,sans-serif; }
+.access-page .header-container { width:93%; max-width:1160px; min-height:84px; }
+.access-page .brand-logo { width:47px; height:58px; }
+.access-page .brand-name { font-size:22px; }
+.access-page .brand-small { font-size:13px; }
+.access-page .back-link { display:grid; place-items:center; padding:0; width:42px; height:41px; border:1px solid var(--theme-line); border-radius:8px; }
+.back-link svg, .password-toggle svg { display:block; width:21px; height:21px; fill:none; stroke:currentColor; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round; }
+body.access-page main.login-main {
+    display:grid; grid-template-columns:minmax(0,442px); place-content:center;
+    margin:0; max-width:none; padding:28px 16px;
+    background:linear-gradient(95deg,#09234222,#071e3777),url("../images/seminario_altura.jpg") center 51%/cover #102943;
+}
+.access-page .login-card { padding:36px 40px 29px; border-radius:16px; box-shadow:0 16px 50px #04182d44; }
+.access-page .login-heading { margin:0 0 17px; }
+.access-page .login-label { font-size:12px; line-height:1.2; letter-spacing:1.9px; margin:0 0 8px; }
+.access-page .login-heading h1 { margin:0; font-size:32px; line-height:1.15; }
+#loginMessage.signed-out { background:none; border:none; padding:0; color:var(--theme-success,#20664e); font-size:14px; text-align:left; margin:0 0 18px; }
+.signed-out::before { content:"✓"; display:inline-grid; place-items:center; border:1.5px solid currentColor; border-radius:50%; width:15px; height:15px; line-height:1; margin-right:7px; font-size:12px; }
+.login-form .form-group label { font-size:14px; margin:0; }
+.login-form .form-group { gap:8px; }
+.login-form .form-group input { font:16px Arial,sans-serif; min-height:48px; border-radius:7px; }
+#password { padding-right:48px; }
+#togglePassword { right:3px; padding:10px; }
+#password[type=password] + #togglePassword .eye-slash { display:none; }
+.access-page .login-button { font-size:16px; min-height:48px; }
+#forgotPassword { font-size:14px; }
+.access-page .login-card .access-note { margin-top:20px; padding-top:16px; font-size:13px; line-height:1.55; text-wrap:balance; }
+.access-page .portal-footer { padding:16px; text-align:center; font-size:13px; line-height:1.65; }
+.portal-footer strong { font-size:14px; }
+
+@media (min-width:961px) {
+    body.access-page main.login-main { padding-left:calc(16px + min(42vw,610px)); }
+}
+@media (max-width:700px) {
+    .access-page:not(.dashboard-page) .header-container { min-height:67px; flex-wrap:nowrap; gap:8px; padding:7px 0; }
+    .access-page .brand, .access-header-actions { gap:8px; }
+    .access-page .brand-logo { height:46px; width:37px; }
+    .access-page .brand-small { font-size:clamp(9px,2.65vw,12px); }
+    .access-page .brand-name { font-size:clamp(14px,4.25vw,18px); }
+    #portalThemeButton, .access-page .back-link { width:36px; height:36px; min-width:36px; min-height:36px; padding:0; }
+    body.access-page main.login-main {
+        align-content:end; grid-template-columns:minmax(0,410px);
+        padding:clamp(46px,calc(100svh - 650px),170px) 14px 24px;
+        background:linear-gradient(0deg,#102943 61%,transparent 79%),url("../images/seminario_altura.jpg") center -60px/125% auto no-repeat #102943;
+    }
+    .access-page .login-card { padding:24px 22px 20px; border-radius:13px; }
+    .access-page .login-heading { margin-bottom:12px; }
+    .access-page .login-heading h1 { font-size:27px; }
+    .access-page .login-label { font-size:11px; margin-bottom:6px; }
+    #loginMessage.signed-out { margin-bottom:14px; }
+    .login-form { gap:15px; }
+    .login-form .form-group { gap:7px; }
+    .login-form .form-group input, .access-page .login-button { min-height:46px; }
+    .login-help { margin-top:15px; }
+    .access-page .login-card .access-note { font-size:12px; padding-top:13px; margin-top:17px; }
+    .access-page .portal-footer { padding:12px; font-size:12px; }
+    .portal-footer strong { font-size:13px; }
+}
+@media (max-width:700px) and (max-height:700px) {
+    body.access-page main.login-main { padding-top:38px; }
+    .access-page .login-card { padding:18px; }
+}

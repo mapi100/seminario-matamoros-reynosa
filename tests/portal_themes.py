@@ -76,7 +76,7 @@ async def main():
         await choose(second,'oled');await expect(page.locator('html')).to_have_attribute('data-theme','oled')
         await second.close();await page.locator('#logoutButton').click();await expect(page).to_have_url(h.BASE+'/portal/index.html?estado=sesion_cerrada')
         await expect(page.locator('html')).to_have_attribute('data-theme','oled')
-        await contrast(page,['.access-intro h2','.access-intro p','.login-subtitle','.form-group label','.login-button','#portalThemeButton'])
+        await contrast(page,['#portalTitle','.login-label','.access-note','.form-group label','.login-button','#portalThemeButton'])
         assert await page.locator('.brand-logo').evaluate('(e)=>getComputedStyle(e).filter')=='none'
         await page.screenshot(path=str(h.ARTIFACTS/'tema-acceso-oled.png'),full_page=True)
         await page.goto(h.BASE+'/portal/activar.html');await expect(page.locator('html')).to_have_attribute('data-theme','oled')
@@ -91,7 +91,13 @@ async def main():
         await done(c,state,'Preferencia inválida o almacenamiento bloqueado no interrumpen el acceso')
 
         c,page,state=await h.fixture(browser,session=False,start='index.html',mobile=True)
+        await page.locator('#togglePassword').click()
+        await expect(page.locator('#password')).to_have_attribute('type','text')
+        await page.locator('#togglePassword').click()
+        await expect(page.locator('#password')).to_have_attribute('type','password')
         for width in [390,320]:
+            await page.set_viewport_size({'width':width,'height':568})
+            assert await page.locator('#loginForm .login-button').evaluate('(b)=>b.getBoundingClientRect().bottom<=innerHeight')
             await page.set_viewport_size({'width':width,'height':844});await page.locator('#portalThemeButton').click()
             assert await page.locator('#portalThemeOptions').evaluate('(p)=>{const a=p.getBoundingClientRect(),b=document.getElementById("portalThemeButton").getBoundingClientRect();return a.left>=0&&a.right<=innerWidth&&a.top>=b.bottom&&a.bottom<=innerHeight}')
             await page.keyboard.press('Escape');await choose(page,'dark')
