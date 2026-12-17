@@ -52,6 +52,7 @@
         document.getElementById("welcomeTitle").textContent = "Bienvenido al Portal Escolar";
         document.getElementById("workspaceUserName").textContent = "Mi perfil";
         document.getElementById("workspaceAvatar").textContent = "SJ";
+        document.getElementById("professorAvatar").textContent = "";
         document.getElementById("workspaceCoursesLink").href = "#inicio";
         courseName.textContent = "";
         courseName.removeAttribute("title");
@@ -136,10 +137,14 @@
         const name = profile.role === "student"
             ? words.slice(0, words.length >= 4 ? 2 : 1).join(" ")
             : profile.full_name;
-        document.getElementById("welcomeTitle").textContent = "Bienvenido, " + name;
+        const greeting = profile.role === "professor"
+            ? words.find(word => !/^(p|pbro|padre|dr|lic|fray)\.?$/i.test(word)) || name
+            : name;
+        document.getElementById("welcomeTitle").textContent = "Bienvenido, " + greeting;
         document.getElementById("workspaceUserName").textContent = name;
         const initials = words.slice(0, 2).map(word => word[0]).join("");
         document.getElementById("workspaceAvatar").textContent = initials.toLocaleUpperCase("es");
+        document.getElementById("professorAvatar").textContent = profile.role === "professor" ? initials.toLocaleUpperCase("es") : "";
     }
 
     function show(value) {
@@ -245,8 +250,8 @@
                 if (!card.hidden) visible += 1;
             }
             const status = document.getElementById(kind + "FilterStatus");
-            if (kind === "student") {
-                document.getElementById("studentCount").textContent = cards.length ? " (" + visible + ")" : "";
+            if (kind === "student" || profile?.role === "professor") {
+                document.getElementById(kind === "student" ? "studentCount" : "teacherCount").textContent = cards.length ? " (" + visible + ")" : "";
                 status.textContent = cards.length && !visible ? "0 coincidencias. Prueba con otro nombre o código." : "";
             } else {
                 status.textContent = (needle || period.value) ? visible + " coincidencias entre las materias mostradas." : "";
