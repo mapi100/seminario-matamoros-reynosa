@@ -1,0 +1,144 @@
+/* Vista del expediente propio. Los mismos campos se usan en Control Escolar. */
+[data-portal-role=student][data-view=mi-perfil] .dashboard-heading,
+[data-portal-role=student][data-view=mi-perfil] #mi-perfil:has(#personalSummary)>.profile-details,
+[data-portal-role=student][data-view=mi-perfil] #mi-perfil:has(#personalSummary)>#profileTitle,
+[data-portal-role=student][data-view=mi-perfil] .personal-eyebrow,
+[data-portal-role=student][data-view=mi-perfil] #personalRecordIntro,
+[data-portal-role=student][data-view=mi-perfil] #personalRecordSection>.personal-privacy,
+[data-portal-role=student][data-view=mi-perfil] #personalSaveHelp,
+[data-portal-role=student][data-view=mi-perfil] .personal-files-help:empty,
+[data-portal-role=student][data-view=mi-perfil] .portal-footer { display:none }
+[data-portal-role=student][data-view=mi-perfil] .personal-tabpanel legend { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden }
+[data-portal-role=student][data-view=mi-perfil] #personalReload svg { display:block }
+[data-portal-role=student][data-view=mi-perfil] #mi-perfil summary::-webkit-details-marker { display:none }
+[data-portal-role=student][data-view=mi-perfil] #studentDetails details,
+[data-portal-role=student][data-view=mi-perfil] #personalSummary>div { min-width:0 }
+[data-portal-role=student][data-view=mi-perfil] #personalSummary .personal-badges>* { overflow-wrap:anywhere }
+[data-portal-role=student][data-view=mi-perfil] #personalSummary .personal-badges #personalReviewState.reviewed { color:var(--theme-success,#176342) }
+[data-portal-role=student][data-view=mi-perfil] #personalStatus:empty,
+[data-portal-role=student][data-view=mi-perfil] #personalFilesStatus:empty { margin:0 }
+[data-portal-role=student][data-view=mi-perfil] #personalForm .personal-save-bar button { cursor:pointer }
+[data-portal-role=student][data-view=mi-perfil] #personalForm .personal-tabs button:focus-visible { outline-offset:-3px }
+[data-portal-role=student][data-view=mi-perfil] #personalGroups .personal-field input[type=date] { max-width:100% }
+[data-portal-role=student][data-view=mi-perfil] #personalGroups .filepick { position:relative }
+[data-portal-role=student][data-view=mi-perfil] #personalGroups .filepick input { position:absolute; inset:0; height:100%; opacity:0; cursor:pointer }
+[data-portal-role=student][data-view=mi-perfil] #personalGroups .filepick:focus-within { outline:2px solid var(--theme-ring) }
+[data-portal-role=student][data-view=mi-perfil] #personalGroups .filepick:has(input:disabled) { opacity:.6 }
+[data-portal-role=student][data-view=mi-perfil] #personalGroups .filepick input:disabled { cursor:default }
+[data-portal-role=student][data-view=mi-perfil] #personalGroups .personal-files-help { overflow-wrap:anywhere }
+[data-portal-role=student][data-view=mi-perfil] #personalGroups .personal-files-upload label { min-width:0 }
+[data-portal-role=student][data-view=mi-perfil] #panelMain { padding:21px 0 27px; min-height:0 }
+[data-portal-role=student][data-view=mi-perfil] #panelContent { display:flex; flex-direction:column; align-items:stretch; gap:18px }
+[data-portal-role=student][data-view=mi-perfil] #mi-perfil,
+[data-portal-role=student][data-view=mi-perfil] #personalRecordSection { padding:23px 28px }
+[data-portal-role=student][data-view=mi-perfil] #personalSummary { margin:0; padding:0; border:0; display:flex; justify-content:space-between; align-items:center; gap:18px }
+[data-portal-role=student][data-view=mi-perfil] #personalSummary h3 { font-size:25px; line-height:1.28; margin:0 0 4px }
+[data-portal-role=student][data-view=mi-perfil] #personalSummary #personalAccount { font-size:15px; color:var(--theme-muted); margin:0 }
+[data-portal-role=student][data-view=mi-perfil] #personalSummary .personal-badges { display:flex; flex-wrap:wrap; gap:9px; margin-top:10px }
+[data-portal-role=student][data-view=mi-perfil] #personalSummary .personal-badges>* { background:var(--theme-success-bg,#e7f6ee); color:var(--theme-success,#176342); border-radius:5px; padding:4px 9px; font:600 13px/1.4 Arial; margin:0; display:inline-flex; align-items:center; gap:6px }
+[data-portal-role=student][data-view=mi-perfil] .personal-badges #personalReviewState:not(.reviewed) { background:var(--theme-warning-bg,#fff4d7); color:var(--theme-warning,#805612) }
+[data-portal-role=student][data-view=mi-perfil] .personal-badges>*:before { content:""; width:6px; height:6px; border-radius:50%; background:currentColor }
+[data-portal-role=student][data-view=mi-perfil] #personalSummary .personal-completion { width:34%; flex-shrink:0; font-size:15px; line-height:1.4; max-width:390px }
+[data-portal-role=student][data-view=mi-perfil] #personalProgressText { margin:0 0 9px; color:var(--theme-ink); font-weight:600 }
+[data-portal-role=student][data-view=mi-perfil] #personalProgress { display:block; appearance:none; height:7px; border:none; border-radius:8px; overflow:hidden }
+[data-portal-role=student][data-view=mi-perfil] #personalProgress::-webkit-progress-bar { background:var(--theme-line) }
+[data-portal-role=student][data-view=mi-perfil] #personalProgress::-webkit-progress-value { background:var(--theme-accent); border-radius:6px }
+[data-portal-role=student][data-view=mi-perfil] #personalSummary .personal-completion details { margin:7px 0 0 }
+[data-portal-role=student][data-view=mi-perfil] #mi-perfil summary { display:flex; align-items:center; gap:8px; color:var(--theme-accent); font-size:14px; list-style:none; cursor:pointer }
+[data-portal-role=student][data-view=mi-perfil] #mi-perfil summary:after { content:""; height:6px; width:6px; border:solid currentColor; border-width:0 1.5px 1.5px 0; transform:rotate(45deg); margin:-3px 4px 0 4px }
+[data-portal-role=student][data-view=mi-perfil] #mi-perfil details[open]>summary:after { transform:rotate(225deg); margin-top:3px }
+[data-portal-role=student][data-view=mi-perfil] #mi-perfil summary svg,
+[data-portal-role=student][data-view=mi-perfil] #personalReload svg,
+[data-portal-role=student][data-view=mi-perfil] .filepick svg { height:18px; width:18px; stroke:currentColor; fill:none; stroke-linecap:round; stroke-linejoin:round; stroke-width:1.7 }
+[data-portal-role=student][data-view=mi-perfil] #mi-perfil #studentDetails { display:flex; gap:31px; padding-top:15px; border-top:1px solid var(--campus-line); margin-top:18px }
+[data-portal-role=student][data-view=mi-perfil] #mi-perfil:has(#studentDetails details[open]) #studentDetails { display:grid; grid-template-columns:1fr 1fr; gap:22px }
+[data-portal-role=student][data-view=mi-perfil] #mi-perfil #studentDetails summary { font-size:15px; line-height:1.65 }
+[data-portal-role=student][data-view=mi-perfil] #mi-perfil .personal-privacy { max-width:none; margin:12px 0 0; padding:12px 14px; line-height:1.6; font-size:14px; color:var(--theme-muted) }
+[data-portal-role=student][data-view=mi-perfil] #mi-perfil .formation-history { margin:12px 0 0; gap:8px }
+[data-portal-role=student][data-view=mi-perfil] #mi-perfil .formation-history li { display:flex; gap:4px; flex-wrap:wrap; font:14px/1.55 Arial; padding:10px 14px; align-items:baseline; column-gap:10px }
+[data-portal-role=student][data-view=mi-perfil] #mi-perfil .formation-history p { margin:0 }
+[data-portal-role=student][data-view=mi-perfil] #mi-perfil .formation-history small { display:block; width:100%; font-size:13px; color:var(--theme-muted) }
+[data-portal-role=student][data-view=mi-perfil] #personalMissing { padding-left:18px; font-size:14px; line-height:1.6; margin:6px 0 0 }
+[data-portal-role=student][data-view=mi-perfil] #personalRecordSection .personal-heading { flex-direction:row; align-items:center; gap:5px; margin-bottom:16px }
+[data-portal-role=student][data-view=mi-perfil] #personalRecordTitle { margin:0; font-size:22px; line-height:1.3 }
+[data-portal-role=student][data-view=mi-perfil] #personalReload { gap:6px; font-size:14px; padding:6px 10px; min-height:35px }
+[data-portal-role=student][data-view=mi-perfil] #personalTabs { gap:5px; border:0; padding:0; margin:0 0 20px; overflow-x:auto; border-bottom:1px solid var(--campus-line) }
+[data-portal-role=student][data-view=mi-perfil] #personalTabs button { flex:auto; margin:0; padding:11px 7px; font-size:14px; white-space:nowrap; border-radius:5px 5px 0 0; min-height:43px }
+[data-portal-role=student][data-view=mi-perfil] #personalTabs button[aria-selected=false] { background:transparent; color:var(--theme-muted); border-color:transparent }
+[data-portal-role=student][data-view=mi-perfil] #personalGroups .personal-group-help { margin:0 0 17px; color:var(--theme-muted); font-size:15px; line-height:1.45 }
+[data-portal-role=student][data-view=mi-perfil] #personalGroups .personal-group-help:empty { display:none }
+[data-portal-role=student][data-view=mi-perfil] #personalGroups .personal-fields { gap:16px 26px }
+[data-portal-role=student][data-view=mi-perfil] #personalGroups .personal-field,
+[data-portal-role=student][data-view=mi-perfil] .personal-files-upload label { gap:6px; font-size:15px; line-height:1.45 }
+[data-portal-role=student][data-view=mi-perfil] #personalGroups input,
+[data-portal-role=student][data-view=mi-perfil] #personalGroups output,
+[data-portal-role=student][data-view=mi-perfil] #personalGroups select,
+[data-portal-role=student][data-view=mi-perfil] .filepick { font-size:16px; line-height:1.3; min-height:43px; font-weight:400; padding:10px 12px; color:var(--theme-ink) }
+[data-portal-role=student][data-view=mi-perfil] #personalGroups input::placeholder { color:var(--theme-muted); opacity:.85; font-size:14px }
+[data-portal-role=student][data-view=mi-perfil] #personalGroups output { background:var(--theme-raised); border-color:var(--theme-line) }
+[data-portal-role=student][data-view=mi-perfil] #personalGroups .personal-readonly { padding:13px 15px; font-size:15px }
+[data-portal-role=student][data-view=mi-perfil] #personalGroups .personal-readonly p { font-size:14px; margin:4px 0 }
+[data-portal-role=student][data-view=mi-perfil] #personalGroups .back-link { width:fit-content; font-size:14px }
+[data-portal-role=student][data-view=mi-perfil] #personalForm .personal-save-bar { align-items:center; padding:12px 15px; gap:12px; margin-top:23px }
+[data-portal-role=student][data-view=mi-perfil] #personalForm .personal-save-bar strong { display:flex; gap:6px; align-items:center; color:var(--theme-success,#176342); font-weight:500; font-size:14px }
+[data-portal-role=student][data-view=mi-perfil] #personalForm .personal-save-bar strong.dirty { color:var(--theme-warning,#805612) }
+[data-portal-role=student][data-view=mi-perfil] #personalForm .personal-save-bar button { min-height:40px; font-size:15px; padding:9px 16px }
+[data-portal-role=student][data-view=mi-perfil] #personalSave { min-width:115px }
+[data-portal-role=student][data-view=mi-perfil] #personalForm .personal-save-bar .personal-actions { margin-left:auto }
+[data-portal-role=student][data-view=mi-perfil] #studentSections { display:none }
+[data-portal-role=student][data-view=mi-perfil] #personalFilesList { gap:12px; margin-top:20px }
+[data-portal-role=student][data-view=mi-perfil] #personalFilesList section { padding:14px 16px }
+[data-portal-role=student][data-view=mi-perfil] #personalFilesList h3 { font-size:16px; margin:0 0 6px }
+[data-portal-role=student][data-view=mi-perfil] #personalFilesList li { padding:5px 0 0; gap:9px }
+[data-portal-role=student][data-view=mi-perfil] #personalFilesList p { font-size:14px; margin:3px 0 0; color:var(--theme-muted) }
+[data-portal-role=student][data-view=mi-perfil] #personalFilesList strong { font-size:15px; font-weight:500 }
+[data-portal-role=student][data-view=mi-perfil] #personalRecordSection .personal-files-count { font-size:15px; margin:0 }
+[data-portal-role=student][data-view=mi-perfil] #personalRecordSection .personal-files-upload { margin:12px 0 15px }
+[data-portal-role=student][data-view=mi-perfil] #personalRecordSection .filepick { display:flex; align-items:center; border:1px dashed var(--theme-line); border-radius:6px; gap:9px; justify-content:center; font-size:15px; color:var(--theme-accent) }
+[data-portal-role=student][data-view=mi-perfil] #personalPanel7 .personal-group-help { margin-bottom:8px }
+@media(max-width:1080px) {
+    [data-portal-role=student][data-view=mi-perfil] #personalTabs { display:none }
+    [data-portal-role=student][data-view=mi-perfil] #studentSections { display:block; position:relative; margin-bottom:14px }
+    [data-portal-role=student][data-view=mi-perfil] #studentSections>span { font-size:13px; display:block; margin-bottom:5px; font-weight:500; color:var(--theme-muted) }
+    [data-portal-role=student][data-view=mi-perfil] #studentPicker>summary,
+    [data-portal-role=student][data-view=mi-perfil] #studentChoices button { display:flex; align-items:center; width:100%; border:1px solid var(--theme-line); border-radius:6px; background:var(--theme-raised); font-size:16px; color:var(--theme-ink); padding:11px 12px; justify-content:space-between; min-height:45px; font-weight:600 }
+    [data-portal-role=student][data-view=mi-perfil] #studentPicker>summary:after { content:""; width:7px; height:7px; border:solid var(--theme-accent); border-width:0 1.5px 1.5px 0; transform:rotate(45deg); margin-right:5px }
+    [data-portal-role=student][data-view=mi-perfil] #studentPicker[open]>summary:after { transform:rotate(225deg) }
+    [data-portal-role=student][data-view=mi-perfil] #studentChoices { max-height:min(360px,55dvh); overflow-y:auto; position:absolute; top:calc(100% + 4px); left:0; width:100%; padding:5px; box-shadow:0 8px 22px #0003; border:1px solid var(--theme-line); background:var(--theme-card); z-index:4; border-radius:8px }
+    [data-portal-role=student][data-view=mi-perfil] #studentChoices button { cursor:pointer; font-size:15px; background:transparent; border:none; min-height:40px; font-weight:400; padding:8px 10px }
+    [data-portal-role=student][data-view=mi-perfil] #studentChoices button[aria-current=true] { background:var(--theme-hover); color:var(--theme-accent); font-weight:600 }
+    [data-portal-role=student][data-view=mi-perfil] #studentChoices button[aria-current=true]::after { content:"✓" }
+    [data-portal-role=student][data-view=mi-perfil] #studentPicker summary::-webkit-details-marker { display:none }
+    [data-portal-role=student][data-view=mi-perfil] #studentPicker summary { cursor:pointer; list-style:none }
+    [data-portal-role=student][data-view=mi-perfil] #studentChoices button:hover { background:var(--theme-hover) }
+}
+@media(max-width:760px) {
+    [data-portal-role=student][data-view=mi-perfil] #panelMain { padding:14px 0 18px }
+    [data-portal-role=student][data-view=mi-perfil] #panelContent { gap:13px }
+    [data-portal-role=student][data-view=mi-perfil] #mi-perfil,
+    [data-portal-role=student][data-view=mi-perfil] #personalRecordSection { padding:17px }
+    [data-portal-role=student][data-view=mi-perfil] #personalSummary { align-items:stretch; flex-direction:column; gap:16px }
+    [data-portal-role=student][data-view=mi-perfil] #personalSummary h3 { font-size:19px; margin-bottom:4px }
+    [data-portal-role=student][data-view=mi-perfil] #personalSummary #personalAccount { font-size:14px }
+    [data-portal-role=student][data-view=mi-perfil] #personalSummary .personal-badges { margin-top:9px }
+    [data-portal-role=student][data-view=mi-perfil] #personalSummary .personal-badges>* { font-size:12px }
+    [data-portal-role=student][data-view=mi-perfil] #personalSummary .personal-completion { width:100%; max-width:none; font-size:14px }
+    [data-portal-role=student][data-view=mi-perfil] #mi-perfil #studentDetails,
+    [data-portal-role=student][data-view=mi-perfil] #mi-perfil:has(#studentDetails details[open]) #studentDetails { display:flex; flex-direction:column; gap:13px; margin-top:12px; padding-top:13px }
+    [data-portal-role=student][data-view=mi-perfil] #mi-perfil #studentDetails summary { font-size:15px }
+    [data-portal-role=student][data-view=mi-perfil] #mi-perfil #studentDetails summary:after { margin-left:auto }
+    [data-portal-role=student][data-view=mi-perfil] #personalRecordTitle { font-size:19px }
+    [data-portal-role=student][data-view=mi-perfil] #personalRecordSection .personal-heading { margin-bottom:13px }
+    [data-portal-role=student][data-view=mi-perfil] #personalReload { font-size:13px; padding:6px 9px }
+    [data-portal-role=student][data-view=mi-perfil] #personalGroups .personal-group-help { font-size:14px; margin-bottom:16px }
+    [data-portal-role=student][data-view=mi-perfil] #personalGroups .personal-fields { gap:15px }
+    [data-portal-role=student][data-view=mi-perfil] #personalGroups .personal-field { font-size:14px }
+    [data-portal-role=student][data-view=mi-perfil] #personalForm .personal-save-bar { padding:12px; gap:9px; align-items:stretch; margin-top:19px }
+    [data-portal-role=student][data-view=mi-perfil] #personalForm .personal-save-bar .personal-actions { width:100%; gap:6px; flex-wrap:wrap }
+    [data-portal-role=student][data-view=mi-perfil] #personalForm .personal-save-bar button { flex:1 0 auto; width:auto; min-width:0; padding:8px 3px; font-size:14px }
+    [data-portal-role=student][data-view=mi-perfil] #personalFilesList .personal-actions button { padding:7px 10px }
+    [data-portal-role=student][data-view=mi-perfil] #personalFilesList section { padding:12px }
+    [data-portal-role=student][data-view=mi-perfil] #personalFilesList .personal-actions { gap:8px }
+    [data-portal-role=student][data-view=mi-perfil] #personalGroups .personal-files-upload { gap:12px }
+}
+[data-portal-role=student][data-view=mi-perfil] #personalStatus.success { display:block; margin:0 0 12px; padding:8px 12px; border-radius:6px; color:var(--theme-success,#176342); background:var(--theme-success-bg,#e7f6ee); font-size:14px }

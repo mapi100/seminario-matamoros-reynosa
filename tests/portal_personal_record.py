@@ -63,7 +63,7 @@ async def fixture(browser,role='student',mobile=False):
 async def open_record(page,role='student'):
     await page.evaluate('location.hash="'+('mi-perfil' if role=='student' else 'expedientes')+'"')
     if role=='control_escolar':await expect(page.locator('#personalStudents li')).to_have_count(2);await page.locator('#personalStudents li').first.get_by_role('button',name='Abrir expediente').click()
-    await expect(page.locator('#personal-full_name')).to_be_visible();await expect(page.locator('#personalStatus')).to_contain_text('Expediente actualizado')
+    await expect(page.locator('#personal-full_name')).to_be_visible();await expect(page.locator('#personalStatus')).to_have_text('Expediente actualizado.' if role=='control_escolar' else '')
 
 async def done(c,state,data,label):
     global checks
@@ -76,18 +76,23 @@ async def main():
     async with async_playwright() as p:
         browser=await p.chromium.launch(executable_path=shutil.which('chromium'),headless=True)
         c,page,state,data=await fixture(browser);await expect(page.locator('#panelContent')).to_be_visible();assert not data['calls'];await expect(page.locator('#personalProfileLink')).to_have_text('Mis datos personales');await page.locator('#personalProfileLink').click()
-        await expect(page.locator('#formationOwn')).to_be_visible()
+        await expect(page.locator('#studentHistory')).to_be_hidden()
+        await page.locator('#studentDetails summary').first.click()
+        await expect(page.locator('#studentHistory')).to_be_visible()
+        await page.locator('#studentDetails summary').last.click()
+        await expect(page.locator('#studentDetails .personal-privacy')).to_contain_text('RENAPO')
+        await expect(page.locator('#mi-perfil #personalSummary')).to_be_visible()
         await expect(page.locator('#personal-full_name')).to_be_visible()
-        await expect(page.locator('#personalStatus')).to_contain_text('Expediente actualizado')
+        await expect(page.locator('#personalStatus')).to_be_empty()
         await expect(page.locator('#personalTabs [role=tab]')).to_have_count(8);await expect(page.locator('#personalAge')).to_contain_text('Se calcula');await expect(page.locator('#personalReviewTools')).to_be_hidden()
         await page.evaluate('location.hash="inicio"')
         await expect(page.locator('#learningSidebar #formationOwn')).to_be_visible()
         await done(c,state,data,'student has an intuitive eight-section private form, loaded only when opened')
 
-        c,page,state,data=await fixture(browser);await open_record(page);await page.locator('#personal-full_name').fill('Nombre completo de prueba');await page.locator('#personal-birth_date').fill('2004-01-27');await page.locator('#personal-curp').fill('xexx040127htsxxx01');await expect(page.locator('#personal-curp')).to_have_value('XEXX040127HTSXXX01');await expect(page.locator('#personalAge')).to_contain_text('22 años');await page.locator('#personalSave').click();await expect(page.locator('#personalStatus')).to_contain_text('Datos guardados y vinculados');await expect(page.locator('#workspaceUserName')).to_have_text('Nombre completo');await expect(page.locator('#welcomeTitle')).to_have_text('Bienvenido, Nombre completo');await expect(page.locator('#profileName')).to_have_text('Nombre completo de prueba');assert data['row']['identity']['birth_date']=='2004-01-27';assert data['row']['school']['student_number']=='MR-001'
+        c,page,state,data=await fixture(browser);await open_record(page);await page.locator('#personal-full_name').fill('Nombre completo de prueba');await page.locator('#personal-birth_date').fill('2004-01-27');await page.locator('#personal-curp').fill('xexx040127htsxxx01');await expect(page.locator('#personal-curp')).to_have_value('XEXX040127HTSXXX01');await expect(page.locator('#personalAge')).to_contain_text('22 años');await page.locator('#personalSave').click();await expect(page.locator('#personalStatus')).to_have_text('Datos guardados.');await expect(page.locator('#workspaceUserName')).to_have_text('Nombre completo');await expect(page.locator('#welcomeTitle')).to_have_text('Bienvenido, Nombre completo');await expect(page.locator('#profileName')).to_have_text('Nombre completo de prueba');assert data['row']['identity']['birth_date']=='2004-01-27';assert data['row']['school']['student_number']=='MR-001'
         await done(c,state,data,'name updates in campus header, CURP is normalized and age is calculated without writable academic fields')
 
-        c,page,state,data=await fixture(browser);await open_record(page);await page.get_by_role('tab',name='Contacto',exact=True).click();await page.locator('#personal-phone').fill('+52 868 100 0000');await page.locator('#personalSave').click();await expect(page.locator('#personalStatus')).to_contain_text('Datos guardados y vinculados');assert data['row']['identity']['curp'] is None and data['row']['details']['phone']=='+52 868 100 0000';await expect(page.locator('#personalDirty')).to_have_text('Datos guardados')
+        c,page,state,data=await fixture(browser);await open_record(page);await page.get_by_role('tab',name='Contacto',exact=True).click();await page.locator('#personal-phone').fill('+52 868 100 0000');await page.locator('#personalSave').click();await expect(page.locator('#personalStatus')).to_have_text('Datos guardados.');assert data['row']['identity']['curp'] is None and data['row']['details']['phone']=='+52 868 100 0000';await expect(page.locator('#personalDirty')).to_have_text('✓ Guardado')
         await done(c,state,data,'partial contact data can be saved without inventing CURP or birth date')
 
         c,page,state,data=await fixture(browser);await open_record(page);await page.locator('#personal-curp').fill('123');await page.get_by_role('tab',name='Domicilio',exact=True).click();await page.locator('#personalSave').click();await expect(page.locator('#personal-curp')).to_be_visible();assert not [x for x in data['calls'] if x[0].endswith('_save')]
@@ -123,7 +128,7 @@ async def main():
         c,page,state,data=await fixture(browser);await open_record(page);data['commit_lost']=True;await page.locator('#personal-full_name').fill('Guardado con respuesta perdida');await page.locator('#personalSave').click();await expect(page.locator('#personalStatus')).to_contain_text('No se pudo confirmar');await expect(page.locator('#personalSave')).to_be_disabled();page.once('dialog',lambda d:d.accept());await page.locator('#personalReload').click();await expect(page.locator('#personalStatus')).to_contain_text('Expediente actualizado');await expect(page.locator('#personal-full_name')).to_have_value('Guardado con respuesta perdida');assert len([x for x in data['calls'] if x[0].endswith('_save')])==1
         await done(c,state,data,'an uncertain response checks the stored record without automatically resending mutations')
 
-        c,page,state,data=await fixture(browser);await open_record(page);data['commit_lost']=True;await page.locator('#personal-full_name').fill('Datos confirmados al regresar');await page.locator('#personalSave').click();await expect(page.locator('#personalStatus')).to_contain_text('No se pudo confirmar');await visibility(page,True);await visibility(page,False);await expect(page.locator('#personal-full_name')).to_have_value('Datos confirmados al regresar');await expect(page.locator('#personalDirty')).to_have_text('Datos guardados');await expect(page.locator('#personalSave')).to_be_enabled();assert len([x for x in data['calls'] if x[0].endswith('_save')])==1
+        c,page,state,data=await fixture(browser);await open_record(page);data['commit_lost']=True;await page.locator('#personal-full_name').fill('Datos confirmados al regresar');await page.locator('#personalSave').click();await expect(page.locator('#personalStatus')).to_contain_text('No se pudo confirmar');await visibility(page,True);await visibility(page,False);await expect(page.locator('#personal-full_name')).to_have_value('Datos confirmados al regresar');await expect(page.locator('#personalDirty')).to_have_text('✓ Guardado');await expect(page.locator('#personalSave')).to_be_enabled();assert len([x for x in data['calls'] if x[0].endswith('_save')])==1
         await done(c,state,data,'returning confirms an already committed draft without flagging a false conflict or resending')
 
         c,page,state,data=await fixture(browser);await open_record(page);await page.locator('#personal-full_name').fill('Borrador privado al salir');await page.locator('#logoutButton').click();await expect(page).to_have_url(h.BASE+'/portal/index.html?estado=sesion_cerrada');assert 'Borrador privado al salir' not in await page.evaluate('JSON.stringify(localStorage)');await expect(page.locator('#personalGroups')).to_have_count(0)
@@ -141,8 +146,42 @@ async def main():
         c,page,state,data=await fixture(browser);await open_record(page);data['row']['student']['full_name']='<img src=x onerror=alert(1)>';await page.locator('#personalReload').click();await expect(page.locator('#personalStudentName')).to_have_text('<img src=x onerror=alert(1)>');await expect(page.locator('#personalRecordSection img')).to_have_count(0)
         await done(c,state,data,'personal names render as literal text rather than HTML')
 
+        for mobile in [False, True]:
+            c,page,state,data=await fixture(browser,mobile=mobile)
+            data['row']['school']['formation_history']=[
+                dict(period_name='ENE-MAY 2027',stage_name='Filosofía',semester=2,semesters=6),
+                dict(period_name='AGO-DIC 2026',stage_name='Filosofía',semester=1,semesters=6)
+            ]
+            await open_record(page)
+            await page.locator('#personal-full_name').fill('Nuevo nombre')
+            await expect(page.locator('#personalDirty')).to_have_text('Cambios sin guardar')
+            for i in [1,2,3,4,5,6,0]:
+                if mobile:
+                    await expect(page.locator('#personalTabs')).to_be_hidden()
+                    await page.locator('#studentPicker summary').click()
+                    await page.locator('#studentChoices button').nth(i).click()
+                    await expect(page.locator('#studentStep')).to_have_text(f'Sección {i+1} de 8')
+                else:
+                    await expect(page.locator('#studentPicker')).to_be_hidden()
+                    await page.locator(f'#personalTab{i}').click()
+                await expect(page.locator(f'#personalPanel{i}')).to_be_visible()
+                if i==5:
+                    card=page.locator('#personalPanel5 .personal-readonly').first
+                    await expect(card.locator('strong')).to_have_text('Etapas y semestres por periodo')
+                    await expect(card.locator('p')).to_have_text([
+                        'ENE-MAY 2027 · Filosofía · Semestre 2 de 6',
+                        'AGO-DIC 2026 · Filosofía · Semestre 1 de 6'])
+                assert await page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            await expect(page.locator('#personal-full_name')).to_have_value('Nuevo nombre')
+            await page.locator('#personalNext').click()
+            await expect(page.locator('#personalPanel1')).to_be_visible()
+            await page.locator('#personalPrevious').click()
+            await expect(page.locator('#personalPanel0')).to_be_visible()
+            assert not [x for x in data['calls'] if x[0].endswith('_save')]
+            await done(c,state,data,'Section navigation preserves pending edits and full semester labels, mobile '+str(mobile))
+
         for mobile in [False,True]:
-            c,page,state,data=await fixture(browser,mobile=mobile);await open_record(page);await page.locator('#personal-birth_date').fill('2004-01-27');await page.locator('#personal-curp').fill('XEXX040127HTSXXX01');await page.locator('#personalSave').click();await expect(page.locator('#personalStatus')).to_contain_text('Datos guardados y vinculados');await page.evaluate('window.scrollTo(0,0)');assert await page.evaluate('document.documentElement.scrollWidth<=innerWidth');await page.screenshot(path=str(h.ARTIFACTS/('seminario-expediente-movil.png' if mobile else 'seminario-expediente-escritorio.png')),full_page=True)
+            c,page,state,data=await fixture(browser,mobile=mobile);await open_record(page);await page.locator('#personal-birth_date').fill('2004-01-27');await page.locator('#personal-curp').fill('XEXX040127HTSXXX01');await page.locator('#personalSave').click();await expect(page.locator('#personalStatus')).to_have_text('Datos guardados.');await page.evaluate('window.scrollTo(0,0)');assert await page.evaluate('document.documentElement.scrollWidth<=innerWidth');await page.screenshot(path=str(h.ARTIFACTS/('seminario-expediente-movil.png' if mobile else 'seminario-expediente-escritorio.png')),full_page=True)
             await done(c,state,data,('mobile' if mobile else 'desktop')+' personal record fits screen and supports saving')
         await browser.close();print(f'PASS {checks} personal-record browser scenarios; mocked API only',flush=True)
 
