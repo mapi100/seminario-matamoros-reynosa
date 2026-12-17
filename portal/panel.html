@@ -40,6 +40,7 @@
     <link rel="stylesheet" href="local-access.css?v=20261027-acceso-3">
     <link rel="stylesheet" href="theme.css?v=20261101-acceso-tema-2">
     <link rel="stylesheet" href="bulletins.css?v=20261214-1">
+    <link rel="stylesheet" href="student-home.css?v=20261217-1" media="screen">
 </head>
 <body class="dashboard-page" data-view="inicio">
     <a class="skip-link" href="#panelMain">Saltar al contenido</a>
@@ -63,7 +64,10 @@
                     <span id="activityNoticeBadge" class="activity-notice-badge" aria-hidden="true" hidden></span>
                 </a>
                 <a href="#mi-perfil" class="header-account" aria-label="Mi perfil"><span id="workspaceAvatar" class="header-avatar" aria-hidden="true">SJ</span><span id="workspaceUserName">Mi perfil</span></a>
-                <button id="logoutButton" class="back-link dashboard-logout" type="button" disabled hidden>Cerrar sesión</button>
+                <button id="logoutButton" class="back-link dashboard-logout" type="button" aria-label="Cerrar sesión" disabled hidden>
+                    <span>Cerrar sesión</span>
+                    <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" display="none"><path d="M10 4H4v16h6 M10 12h11m-5-5 5 5-5 5"/></svg>
+                </button>
             </div>
         </div>
     </header>
@@ -148,7 +152,7 @@
                 <h2 id="welcomeTitle">Bienvenido al Portal Escolar</h2>
                 <p id="workspaceWelcome">Tu formación, tus cursos y tu comunidad, en un mismo lugar.</p>
                 <a id="personalProfileLink" class="profile-link" href="#mi-perfil">Ver mi perfil</a>
-                <a id="subjectsLink" class="profile-link" href="#mis-materias" hidden>Ver mis materias</a>
+                <a id="subjectsLink" class="profile-link" href="#mis-materias" hidden>Mis cursos</a>
                 <a id="teachingLink" class="profile-link" href="#materias-asignadas" hidden>Ver mis cursos</a>
                 <a id="controlLink" class="profile-link" href="#catalogos-academicos" hidden>Administrar catálogos</a>
             </section>
@@ -168,8 +172,7 @@
             </section>
 
             <section id="formationOwn" class="dashboard-card formation-own" data-screen="inicio mi-perfil" aria-labelledby="formationOwnTitle" hidden>
-                <h2 id="formationOwnTitle">Mi trayectoria formativa</h2>
-                <p>Tu etapa y semestre por periodo académico. Control Escolar registra y actualiza esta información.</p>
+                <h2 id="formationOwnTitle">Mi trayectoria</h2>
                 <div id="formationOwnSummary" role="status"></div>
             </section>
 
@@ -214,17 +217,18 @@
             <section data-screen="inicio mis-materias" id="subjectsSection" class="dashboard-card subjects-section"
                      aria-labelledby="subjectsTitle" hidden>
                 <div id="mis-materias">
-                    <h2 id="subjectsTitle">Mis cursos</h2>
-                    <p>Encuentra tus materiales, tareas y calificaciones en cada curso.</p>
+                    <h2 id="subjectsTitle">Mis cursos<span id="studentCount"></span></h2>
+                    <div class="course-tools" id="studentTools">
+                        <label>
+                            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M15 15l6 6 M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0"/></svg>
+                            <input id="studentSearch" type="search" aria-label="Buscar materia por nombre o código" placeholder="Buscar materia" autocomplete="off">
+                        </label>
+                        <label hidden>Periodo<select id="studentPeriod"><option value="">Todos los periodos</option></select></label>
+                    </div>
                 </div>
-                <p id="subjectsStatus" class="subjects-status" role="status" aria-live="polite"></p>
-
                 <div id="studentPeriodTabs" class="period-tabs" role="group" aria-label="Filtrar cursos por periodo"></div>
-                <div class="course-tools" id="studentTools">
-                    <label>Buscar materia<input id="studentSearch" type="search" placeholder="Escribe el nombre o código" autocomplete="off"></label>
-                    <label>Periodo<select id="studentPeriod"><option value="">Todos los periodos</option></select></label>
-                    <p id="studentFilterStatus" role="status" aria-live="polite"></p>
-                </div>
+                <p id="subjectsStatus" class="subjects-status" role="status" aria-live="polite"></p>
+                <p id="studentFilterStatus" role="status" aria-live="polite"></p>
                 <ul id="subjectsList" class="subject-list"></ul>
                 <div class="subjects-actions">
                     <button id="subjectsRetry" class="back-link" type="button" hidden>Reintentar</button>
@@ -595,7 +599,7 @@
     <script src="course-instructors.js?v=20261117-docentes-1" defer></script>
     <script src="class-directory.js?v=20261127-seminaristas-1" defer></script>
     <script src="enrollment-batch.js?v=20261127-seminaristas-1" defer></script>
-    <script src="subjects.js?v=20261127-seminaristas-1" defer></script>
+    <script src="subjects.js?v=20261217-inicio-1" defer></script>
     <script src="grade-editor.js?v=20261203-finales-1" defer></script>
     <script src="teaching.js?v=20261203-finales-2" defer></script>
     <script src="course-images.js?v=20261026-auto-1" defer></script>
@@ -604,7 +608,7 @@
     <script src="content-files.js?v=20261027-lector-1" defer></script>
     <script src="deletion.js?v=20261022-admin-1" defer></script>
     <script src="formation-groups.js?v=20261127-seminaristas-1" defer></script>
-    <script src="formation.js?v=20261127-seminaristas-1" defer></script>
+    <script src="formation.js?v=20261217-inicio-1" defer></script>
     <script src="report-period.js?v=20261125-periodo-1" defer></script>
     <script src="report-pdf.js?v=20261130-extra-1" defer></script>
     <script src="report-batch.js?v=20261127-seminaristas-1" defer></script>
@@ -615,7 +619,7 @@
     <script src="group-finals.js?v=20261210-reprobados-1" defer></script>
     <script src="kardex.js?v=20261210-reprobados-1" defer></script>
     <script src="personal-files.js?v=20261127-seminaristas-1" defer></script>
-    <script src="personal-record.js?v=20261127-seminaristas-1" defer></script>
+    <script src="personal-record.js?v=20261217-inicio-1" defer></script>
     <script src="activity-notices.js?v=20261201-publicacion-1" defer></script>
     <script src="bulletins.js?v=20261214-1" defer></script>
     <script src="management.js?v=20261214-boletin-1" defer></script>
@@ -623,8 +627,8 @@
     <script src="learning-files.js?v=20261127-seminaristas-1" defer></script>
     <script src="category-grades.js?v=20261130-extra-1" defer></script>
     <script src="weighted-grades.js?v=20261130-extra-1" defer></script>
-    <script src="learning.js?v=20261203-finales-2" defer></script>
-    <script src="workspace.js?v=20261214-boletin-1" defer></script>
+    <script src="learning.js?v=20261217-inicio-1" defer></script>
+    <script src="workspace.js?v=20261217-inicio-1" defer></script>
     <script src="panel.js?v=20261127-avisos-1" defer></script>
 </body>
 </html>

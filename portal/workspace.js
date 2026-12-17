@@ -86,6 +86,12 @@
             return;
         }
         document.body.dataset.view = route;
+        if (profile.role === "student") {
+            // Compartir una sola trayectoria entre Inicio y Mi perfil.
+            const historyCard = document.getElementById("formationOwn");
+            if (route === "inicio") document.getElementById("learningSidebar").prepend(historyCard);
+            else if (route === "mi-perfil") document.getElementById("mi-perfil").after(historyCard);
+        }
         for (const panel of document.querySelectorAll("[data-screen]")) {
             panel.classList.toggle("view-hidden", !panel.dataset.screen.split(" ").includes(route));
         }
@@ -127,6 +133,18 @@
         }
     }
 
+    function showName() {
+        const words = profile.full_name.trim().split(/\s+/);
+        // El perfil solo contiene el nombre completo, sin apellidos separados.
+        const name = profile.role === "student"
+            ? words.slice(0, words.length >= 4 ? 2 : 1).join(" ")
+            : profile.full_name;
+        document.getElementById("welcomeTitle").textContent = "Bienvenido, " + name;
+        document.getElementById("workspaceUserName").textContent = name;
+        const initials = words.slice(0, 2).map(word => word[0]).join("");
+        document.getElementById("workspaceAvatar").textContent = initials.toLocaleUpperCase("es");
+    }
+
     function show(value) {
         profile = value;
         document.body.dataset.portalRole = profile.role;
@@ -135,10 +153,7 @@
         for (const link of nav.querySelectorAll("a")) {
             link.hidden = link.dataset.route === "boletin" || Boolean(link.dataset.roles && !link.dataset.roles.split(" ").includes(profile.role));
         }
-        document.getElementById("welcomeTitle").textContent = "Bienvenido, " + profile.full_name;
-        document.getElementById("workspaceUserName").textContent = profile.full_name;
-        const initials = profile.full_name.trim().split(/\s+/).slice(0, 2).map(word => word[0]).join("");
-        document.getElementById("workspaceAvatar").textContent = initials.toLocaleUpperCase("es");
+        showName();
         document.getElementById("controlHome").hidden = profile.role !== "control_escolar";
         document.getElementById("workspaceCoursesLink").href = {
             student: "#mis-materias", professor: "#materias-asignadas", control_escolar: "#materias-asignadas"
@@ -151,9 +166,7 @@
         if (!profile || event.detail?.id !== profile.id || typeof event.detail.full_name !== "string") return;
         profile.full_name = event.detail.full_name;
         document.getElementById("profileName").textContent = profile.full_name;
-        document.getElementById("welcomeTitle").textContent = "Bienvenido, " + profile.full_name;
-        document.getElementById("workspaceUserName").textContent = profile.full_name;
-        document.getElementById("workspaceAvatar").textContent = profile.full_name.trim().split(/\s+/).slice(0, 2).map(word => word[0]).join("").toLocaleUpperCase("es");
+        showName();
     });
 
     toggle.addEventListener("click", function () {
@@ -218,7 +231,7 @@
             } else if (!tabs.children.length && cards.length) rebuildTabs(periods);
             const singleTeacherPeriod = kind === "teacher" && profile?.role === "professor" && periods.length < 2;
             tabs.hidden = singleTeacherPeriod;
-            period.closest("label").hidden = singleTeacherPeriod;
+            period.closest("label").hidden = kind === "student" || singleTeacherPeriod;
             if (singleTeacherPeriod) period.value = "";
             for (const button of tabs.querySelectorAll("button")) {
                 button.setAttribute("aria-pressed", String(button.dataset.period === period.value));
@@ -234,8 +247,13 @@
                     (period.value && card.querySelector("." + periodClass)?.textContent !== period.value));
                 if (!card.hidden) visible += 1;
             }
-            document.getElementById(kind + "FilterStatus").textContent = (needle || period.value)
-                ? visible + " coincidencias entre las materias mostradas." : "";
+            const status = document.getElementById(kind + "FilterStatus");
+            if (kind === "student") {
+                document.getElementById("studentCount").textContent = cards.length ? " (" + visible + ")" : "";
+                status.textContent = cards.length && !visible ? "0 coincidencias. Prueba con otro nombre o código." : "";
+            } else {
+                status.textContent = (needle || period.value) ? visible + " coincidencias entre las materias mostradas." : "";
+            }
         }
         window.addEventListener("portal-course-groups-loaded", filter);
         search.addEventListener("input", filter);

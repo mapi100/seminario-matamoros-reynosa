@@ -11,7 +11,6 @@
     const dateFormat = new Intl.DateTimeFormat("es-MX", {
         day: "numeric", month: "short", year: "numeric", timeZone: "UTC"
     });
-    const scoreFormat = new Intl.NumberFormat("es-MX", { maximumFractionDigits: 2 });
     let version = 0;
     let controller;
     let offset = 0;
@@ -52,33 +51,37 @@
 
         const item = document.createElement("li");
         item.className = "subject-item";
-        for (const [tag, className, text] of [
-            ["span", "subject-code", subject.code],
-            ["h3", "subject-name", subject.name],
-            ["p", "subject-period", period.name],
-            ["p", "subject-dates", dateFormat.format(new Date(period.starts_on)) + " – " + dateFormat.format(new Date(period.ends_on))]
-        ]) {
-            const element = document.createElement(tag);
-            element.className = className;
-            element.textContent = text;
-            item.append(element);
-            if (className === "subject-code") window.PortalCourseGroups?.bind(element, subject.code, period.name);
-        }
+        const meta = document.createElement("div");
+        meta.className = "subject-meta";
+        const code = document.createElement("span");
+        code.className = "subject-code";
+        code.textContent = subject.code;
+        window.PortalCourseGroups?.bind(code, subject.code, period.name);
+        const term = document.createElement("span");
+        term.className = "subject-period";
+        term.textContent = period.name;
+        term.title = dateFormat.format(new Date(period.starts_on)) + " – " + dateFormat.format(new Date(period.ends_on));
+        meta.append(code, term);
+        const name = document.createElement("h3");
+        name.className = "subject-name";
+        name.textContent = subject.name;
+        const footer = document.createElement("div");
+        footer.className = "subject-footer";
         const grade = document.createElement("p");
         grade.className = "subject-grade";
         grade.textContent = "Consultando calificación…";
-        item.append(grade);
         const enter = document.createElement("button");
         enter.type = "button";
         enter.className = "course-enter";
-        enter.textContent = "Entrar al curso";
+        enter.textContent = "Entrar";
         enter.setAttribute("aria-label", "Entrar al curso " + subject.name + ", " + period.name);
         enter.addEventListener("click", function () {
             if (section.hidden) return;
             if (window.PortalLearning) window.PortalLearning.openByCard({ code: subject.code, period: period.name });
             else status.textContent = "El aula no está disponible. Recarga la página para reintentar.";
         });
-        item.append(enter);
+        footer.append(grade, enter);
+        item.append(meta, name, footer);
         return item;
     }
 
@@ -108,8 +111,8 @@
             cards.forEach((card, index) => {
                 const id = ids[index];
                 card.querySelector(".subject-grade").textContent = grades.has(id)
-                    ? "Calificación publicada: " + window.PortalGradeScale.format(grades.get(id)) + " / 10"
-                    : "Sin calificación publicada";
+                    ? "Final: " + window.PortalGradeScale.format(grades.get(id))
+                    : "Final pendiente";
             });
             return true;
         } catch {
@@ -156,9 +159,7 @@
             const gradesLoaded = await loadGrades(enrollments, cards, operation, controller.signal);
             if (operation !== version || section.hidden) return;
             if (gradesLoaded === false) hasGradeError = true;
-            status.textContent = offset
-                ? offset + (offset === 1 ? " materia mostrada." : " materias mostradas.")
-                : "Todavía no tienes materias inscritas.";
+            status.textContent = offset ? "" : "Todavía no tienes materias inscritas.";
             if (hasGradeError) {
                 status.textContent += " No fue posible consultar las calificaciones.";
                 status.classList.add("error");

@@ -40,6 +40,24 @@ async def main():
             for mobile in [False,True]:
                 c,page,state,data=await l.fixture(browser,role,mobile=mobile)
                 await expect(page.locator('html')).to_have_attribute('data-theme','light')
+                await expect(page.locator('body')).to_have_attribute('data-portal-role',role)
+                await page.locator('#portalThemeButton').click()
+                await expect(page.locator('#portalThemeOptions strong')).to_have_text(['Claro','Oscuro','OLED'])
+                await expect(page.locator('#portalThemeOptions small:visible')).to_have_count(0 if role=='student' else 3)
+                await page.keyboard.press('Escape')
+                await expect(page.locator('#logoutButton')).to_have_accessible_name('Cerrar sesión')
+                assert await page.locator('#logoutButton svg').is_visible() == (mobile and role=='student')
+                assert await page.locator('#workspaceWelcome').is_visible() == (role!='student')
+                if role=='student':
+                    await expect(page.locator('#learningSidebar #formationOwn')).to_be_visible()
+                    courses=await page.locator('#subjectsSection').bounding_box()
+                    history=await page.locator('#formationOwn').bounding_box()
+                    if mobile:
+                        assert history['y'] >= courses['y'] + courses['height']
+                    else:
+                        assert history['x'] >= courses['x'] + courses['width']
+                else:
+                    await expect(page.locator('#workspaceUserName')).to_have_text(state['profile']['full_name'])
                 for mode in ['dark','oled','light']:
                     await choose(page,mode)
                     assert await page.evaluate('document.documentElement.scrollWidth<=innerWidth'),(role,mobile,mode)

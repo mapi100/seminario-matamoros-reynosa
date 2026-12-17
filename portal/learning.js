@@ -132,7 +132,7 @@
         return article;
     }
     function renderAnnouncements(target, items, compact = false) {
-        if (!items.length) return empty(target, "Aquí aparecerán los anuncios publicados para tu comunidad y tus cursos.");
+        if (!items.length) return empty(target, compact && profile.role === "student" ? "Sin anuncios." : "Aquí aparecerán los anuncios publicados para tu comunidad y tus cursos.");
         for (const item of items.slice(0, compact ? 5 : 100)) target.append(announcementCard(item, !compact && canManage()));
         if (compact && items.length > 5) target.append(paragraph("Abre cada curso para consultar todos sus anuncios.", "learning-meta"));
     }
@@ -190,6 +190,9 @@
         }
         readOnlyDialog(new Intl.DateTimeFormat("es-MX", { dateStyle: "full" }).format(when), content);
     }
+    function workTitle() {
+        return profile.role === "student" ? "Próximas entregas" : "Trabajo pendiente";
+    }
     function renderDashboard() {
         if (!active || !dashboard) return;
         const announcements = $("learningAnnouncements"), work = $("learningWork"), calendar = $("learningCalendar");
@@ -206,9 +209,9 @@
             if (community.length || !institutional.length) renderAnnouncements(announcements, community, true);
         }
         if (work) {
-            work.replaceChildren(); widgetHeader(work, "Trabajo pendiente");
+            work.replaceChildren(); widgetHeader(work, workTitle());
             if (dashboard.work.length) { const list = node("ul", undefined, "learning-work-list"); list.append(...dashboard.work.slice(0, 20).map(workCard)); work.append(list); }
-            else empty(work, profile.role === "student" ? "No tienes tareas pendientes. Las próximas entregas aparecerán aquí." : "Aquí aparecerán las fechas de entrega de tus cursos.");
+            else empty(work, profile.role === "student" ? "No tienes tareas pendientes." : "Aquí aparecerán las fechas de entrega de tus cursos.");
         }
         if (calendar) {
             calendar.replaceChildren(); widgetHeader(calendar, "Calendario");
@@ -225,7 +228,7 @@
             dashboard = data; renderDashboard();
         } catch (error) {
             if (!active || operation !== dashboardVersion || current !== generation || unauthorized(error)) return;
-            for (const [id, title] of [["learningAnnouncements", "Anuncios"], ["learningWork", "Trabajo pendiente"], ["learningCalendar", "Calendario"]]) {
+            for (const [id, title] of [["learningAnnouncements", "Anuncios"], ["learningWork", workTitle()], ["learningCalendar", "Calendario"]]) {
                 const target = $(id); if (target) { target.replaceChildren(); widgetHeader(target, title); empty(target, readError(error)); }
             }
             const retry = $("learningAnnouncements"); if (retry) retry.append(button("Reintentar", () => { dashboardPromise = loadDashboard(); }, "learning-button secondary"));
@@ -730,7 +733,7 @@
     function show(value, callback) {
         clear(); profile = value; recheck = callback; active = true;
         if ($("learningSidebar")) $("learningSidebar").hidden = false;
-        for (const [id, title] of [["learningAnnouncements", "Anuncios"], ["learningWork", "Trabajo pendiente"], ["learningCalendar", "Calendario"]]) {
+        for (const [id, title] of [["learningAnnouncements", "Anuncios"], ["learningWork", workTitle()], ["learningCalendar", "Calendario"]]) {
             const target = $(id); if (target) { target.replaceChildren(); widgetHeader(target, title); empty(target, "Consultando…"); }
         }
         dashboardPromise = loadDashboard(); navigate();
