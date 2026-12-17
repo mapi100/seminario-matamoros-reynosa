@@ -27,6 +27,7 @@
     <link rel="stylesheet" href="portal.css">
     <link rel="stylesheet" href="access.css?v=20261021-campus-1">
     <link rel="stylesheet" href="theme.css?v=20261217-2">
+    <link rel="stylesheet" href="login.css?v=20261217-1">
 </head>
 
 
@@ -71,7 +72,9 @@
 
             <div class="access-header-actions">
                 <div data-theme-control></div>
-                <a href="../index.html" class="back-link">← Sitio principal</a>
+                <a href="../index.html" class="back-link" aria-label="Sitio principal" title="Sitio principal">
+                    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 11L12 2l10 9M5 9v12h5v-7h4v7h5V9"/></svg>
+                </a>
             </div>
 
         </div>
@@ -80,57 +83,12 @@
 
 
 
-    <!-- ========================================
-         IMAGEN PRINCIPAL
-         ======================================== -->
-
-    <section
-        class="portal-hero"
-        aria-label="Jesús enseñando a sus discípulos"
-    ></section>
-
-
-
-    <!-- ========================================
-         LOGIN
-         ======================================== -->
-
     <main class="login-main">
-        <section class="access-intro" aria-label="Bienvenida al campus">
-            <p class="intro-tag">SEMINARIO DIOCESANO SAN JOSÉ</p>
-            <h2>Tu formación.<br>Tu comunidad.<br>Tu campus.</h2>
-            <p>Un espacio para tus materias, calificaciones y servicios escolares. Accede con la cuenta que te proporcionó Control Escolar.</p>
-            <img src="../images/seminario_completo.jpg" alt="Instalaciones del Seminario Diocesano San José">
-            <p class="intro-caption">Matamoros–Reynosa · Formación sacerdotal</p>
-        </section>
-
-        <section class="login-card">
-
+        <section class="login-card" aria-labelledby="portalTitle">
             <div class="login-heading">
-
-                <img
-                    src="../images/escudo_seminario_nuevo-Photoroom.png"
-                    alt="Escudo del Seminario Diocesano San José"
-                    class="login-logo"
-                    width="1050"
-            height="1280"
-        >
-
-                <p class="login-label">
-                    Portal Escolar
-                </p>
-
-                <h1 id="portalTitle">
-                    Iniciar sesión
-                </h1>
-
-                <p id="portalSubtitle" class="login-subtitle">
-                    Ingresa tus credenciales para acceder.
-                </p>
-
+                <p class="login-label">Portal Escolar</p>
+                <h1 id="portalTitle">Iniciar sesión</h1>
             </div>
-
-
 
             <div
                 id="loginMessage"
@@ -188,7 +146,11 @@
                             class="password-toggle"
                             aria-label="Mostrar contraseña"
                         >
-                            Mostrar
+                            <svg aria-hidden="true" viewBox="0 0 24 24">
+                                <path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/>
+                                <circle cx="12" cy="12" r="3"/>
+                                <path class="eye-slash" d="M3 3l18 18"/>
+                            </svg>
                         </button>
 
                     </div>
@@ -230,55 +192,14 @@
             </div>
 
 
-            <p class="access-note">
-                Acceso exclusivo para seminaristas, profesores
-                y personal autorizado del Seminario.
-            </p>
-
+            <p class="access-note">Acceso exclusivo para la comunidad del Seminario.</p>
         </section>
-
     </main>
 
-
-
-    <!-- ========================================
-         FOOTER
-         ======================================== -->
-
     <footer class="portal-footer">
-
-        <div class="footer-container">
-
-            <div>
-
-                <strong>
-                    Seminario Diocesano San José
-                </strong>
-
-                <p>
-                    Diócesis de Matamoros-Reynosa
-                </p>
-
-            </div>
-
-
-            <div class="footer-right">
-
-                <p>
-                    © <span id="currentYear"></span>
-                </p>
-
-                <p>
-                    Todos los derechos reservados
-                </p>
-
-            </div>
-
-        </div>
-
+        <strong>Seminario Diocesano San José</strong>
+        <p>© <span id="currentYear"></span> · Diócesis de Matamoros-Reynosa</p>
     </footer>
-
-
 
     <script
         src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"
@@ -288,7 +209,7 @@
     ></script>
     <script src="supabase-config.js?v=20261021-campus-1" defer></script>
     <script src="auth.js?v=20261127-seminaristas-1" defer></script>
-    <script src="portal.js?v=20261027-local-2" defer></script>
+    <script src="portal.js?v=20261217-1" defer></script>
 
 </body>
 
