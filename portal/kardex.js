@@ -61,8 +61,8 @@
         try { const data=await read("record",{student:target,program:selectedProgram});if(!active||!opened||g!==generation||op!==selection)return;if(!validRecord(data)||data.student.id!==target)throw new Error("Kardex inválido");record=data;void window.PortalReportCards?.mount(data,recheck);
             $("kardexStudentName").textContent=data.student.full_name;$("kardexStudentMeta").textContent=(data.student.student_number||"Registra la matrícula para emitir")+" · "+(data.student.active?"Seminarista activo":"Seminarista inactivo: historial conservado");
             $("kardexProgram").replaceChildren(new Option("Historial general: todos los programas",""),...programs.map(p=>new Option(p.name+" · "+p.plan_name,p.id)));$("kardexProgram").value=selectedProgram||"";
-            $("kardexPreview").append(paper(data));$("kardexReasons").replaceChildren(...data.final_reasons.map(text=>node("li",window.PortalTerms.seminarian(text))));$("kardexRequirements").hidden=data.final_ready;
             $("kardexKind").querySelector('[value="final"]').disabled=!data.final_ready;if(!data.final_ready)$("kardexKind").value="partial";
+            $("kardexPreview").append(paper(data));$("kardexReasons").replaceChildren(...data.final_reasons.map(text=>node("li",window.PortalTerms.seminarian(text))));$("kardexRequirements").hidden=data.final_ready;
             $("kardexLookup").hidden=true;$("kardexWorkspace").hidden=false;$("kardexNotes").value="";note("","",$("kardexIssueStatus"));
             note(data.stats.unclassified?data.stats.unclassified+" inscripciones todavía no tienen programa. Usa Clasificar materias para organizarlas.":"Historial actualizado.",data.stats.unclassified?"":"success");syncIssue();await loadIssues(true);
         } catch(error){if(active&&g===generation&&op===selection&&!denied(error)){note(errorText(error),"error");$("kardexLookup").hidden=false;}}
@@ -76,6 +76,22 @@
         finally { if(g===generation)$("kardexIssuesMore").disabled=false; }
     }
     function datum(target,label,value) { const p=node("p");p.append(node("strong",label),node("span",value===null||value===undefined||value===""?"Sin registrar":value));target.append(p); }
+    function signatureBlock(institution,kind) {
+        // Las copias históricas no incluyen los nuevos campos. Usar solo sus datos originales.
+        let signer = ["Control Escolar",institution.officer_name];
+        if (Object.hasOwn(institution,"kardex_prefect_name")) {
+            signer = kind === "final"
+                ? ["Secretario General",institution.secretary_general_name]
+                : ["Prefecto de Estudios",institution.kardex_prefect_name];
+        }
+        const signatures=node("div",undefined,"kardex-signatures");
+        for (const [title,person] of [signer,["Rector",institution.rector_name]]) {
+            const box=node("div");
+            box.append(node("p",person||"Nombre y firma"),node("p",title));
+            signatures.append(box);
+        }
+        return signatures;
+    }
     function paper(data,issued) {
         const el=node("article",undefined,"kardex-paper"),header=node("header",undefined,"kardex-paper-header"),logo=node("img");logo.src="../images/escudo_seminario_nuevo-Photoroom.png";logo.alt="Escudo del Seminario";logo.width=1050;logo.height=1280;
         const name=node("div"),folio=node("div",undefined,"kardex-paper-folio"),institution=data.institution,program=data.program,scale=data.method.display_scale;
@@ -93,7 +109,8 @@
         if(data.method.weighted&&data.stats.missing_weights)el.append(node("p","No se calculó el promedio porque faltan créditos positivos en "+data.stats.missing_weights+" calificaciones que deben promediar.","kardex-paper-notes"));
         if(program)el.append(node("p","Plan: "+data.stats.plan_subjects+" materias · "+data.stats.plan_pending+" por acreditar · "+number.format(data.stats.plan_credits||0)+" créditos registrados.","kardex-paper-notes"));
         if(data.notes)el.append(node("p","Observaciones: "+data.notes,"kardex-paper-notes"));
-        const signatures=node("div",undefined,"kardex-signatures");for(const [title,person] of [["Control Escolar",institution.officer_name],["Rector",institution.rector_name]]){const box=node("div");box.append(node("p",person||"Nombre y firma"),node("p",title));signatures.append(box);}el.append(signatures,node("p","Documento de control académico institucional. El folio es interno; este kardex no sustituye un certificado oficial ni acredita por sí mismo el reconocimiento de validez oficial.","kardex-paper-footer"));return el;
+        const signatures=signatureBlock(institution,issued?.kind ?? $("kardexKind").value);
+        el.append(signatures,node("p","Documento de control académico institucional. El folio es interno; este kardex no sustituye un certificado oficial ni acredita por sí mismo el reconocimiento de validez oficial.","kardex-paper-footer"));return el;
     }
     async function issue() {
         if(!active||!opened||issuing||!record)return;const g=generation,op=selection;
@@ -121,7 +138,12 @@
     function values(form) { const data={};for(const field of form.querySelectorAll("input[name],select[name]"))data[field.name]=field.type==="checkbox"?field.checked:field.type==="number"?field.value===""?null:Number(field.value):field.value.trim();return data; }
     async function write(action,data) { const response=await rpc("portal_kardex_write",{p_action:action,p_data:data});if(response.saved!==true||!uuid.test(response.id))throw new Error("Guardado no confirmado");return response; }
     async function institutionDialog() {
-        const g=generation;try{const data=await read("settings",{program:null});if(!active||!opened||g!==generation)return;const row=data.institution;if(!row||typeof row.name!=="string")throw new Error("Plantel inválido");const d=newDialog("Datos del plantel",({form})=>write("institution_save",{...values(form),revision:row.revision}));for(const [key,label,max] of [["name","Nombre de la institución",200],["campus","Plantel / sede",160],["address","Domicilio",350],["cct","CCT (si corresponde)",40],["issue_place","Lugar de emisión",160],["rector_name","Nombre del rector",160],["prefect_name","Nombre del Prefecto de Estudios",160],["officer_name","Responsable de Control Escolar",160]])field(d.fields,key,label,row[key],{max,required:key==="name"});d.fields.append(node("p","Registra únicamente datos confirmados por el Seminario. El RVOE se configura por programa, en Programas y planes.","kardex-dialog-help"));}
+        const g=generation;try{const data=await read("settings",{program:null});if(!active||!opened||g!==generation)return;const row=data.institution;if(!row||typeof row.name!=="string")throw new Error("Plantel inválido");const d=newDialog("Datos del plantel",({form})=>write("institution_save",{...values(form),revision:row.revision}));for(const [key,label,max] of [["name","Nombre de la institución",200],["campus","Plantel / sede",160],["address","Domicilio",350],["cct","CCT (si corresponde)",40],["issue_place","Lugar de emisión",160],["rector_name","Nombre del rector",160],["prefect_name","Prefecto de Estudios · boletas",160],["officer_name","Responsable de Control Escolar",160]])field(d.fields,key,label,row[key],{max,required:key==="name"});
+            if (Object.hasOwn(row,"kardex_prefect_name")) {
+                field(d.fields,"kardex_prefect_name","Prefecto de Estudios · kardex parcial",row.kardex_prefect_name,{max:160,required:true});
+                field(d.fields,"secretary_general_name","Secretario General · kardex final",row.secretary_general_name,{max:160,required:true});
+            }
+            d.fields.append(node("p","Registra únicamente datos confirmados por el Seminario. El RVOE se configura por programa, en Programas y planes.","kardex-dialog-help"));}
         catch(error){if(active&&g===generation&&!denied(error))note(errorText(error),"error");}
     }
     function programDialog(row={}) {
@@ -215,7 +237,13 @@
     $("kardexByGroup").addEventListener("click",()=>selectPane("group"));
     $("kardexByStudent").addEventListener("click",()=>selectPane("student"));
     $("kardexFailed").addEventListener("click",()=>selectPane("failed"));
-    $("kardexSearchForm").addEventListener("submit",event=>{event.preventDefault();void search();});$("kardexMore").addEventListener("click",()=>void search(false));$("kardexIssuesMore").addEventListener("click",()=>void loadIssues(false));$("kardexRefresh").addEventListener("click",()=>void loadRecord());$("kardexChooseOther").addEventListener("click",()=>{window.PortalReportCards?.clear();studentId=undefined;record=undefined;selection++;$("kardexWorkspace").hidden=true;$("kardexLookup").hidden=false;void search();});$("kardexProgram").addEventListener("change",()=>{programId=$("kardexProgram").value||null;void loadRecord();});$("kardexInstitution").addEventListener("click",()=>void institutionDialog());$("kardexPrograms").addEventListener("click",()=>void programsDialog());$("kardexStudentData").addEventListener("click",studentDialog);$("kardexPersonalData").addEventListener("click",()=>{if(active&&opened&&studentId)window.PortalPersonalRecord?.requestStudent(studentId);});$("kardexAcademicData").addEventListener("click",()=>void academicDialog());$("kardexIssue").addEventListener("click",()=>void issue());$("kardexKind").addEventListener("change",syncIssue);
+    $("kardexSearchForm").addEventListener("submit",event=>{event.preventDefault();void search();});$("kardexMore").addEventListener("click",()=>void search(false));$("kardexIssuesMore").addEventListener("click",()=>void loadIssues(false));$("kardexRefresh").addEventListener("click",()=>void loadRecord());$("kardexChooseOther").addEventListener("click",()=>{window.PortalReportCards?.clear();studentId=undefined;record=undefined;selection++;$("kardexWorkspace").hidden=true;$("kardexLookup").hidden=false;void search();});$("kardexProgram").addEventListener("change",()=>{programId=$("kardexProgram").value||null;void loadRecord();});$("kardexInstitution").addEventListener("click",()=>void institutionDialog());$("kardexPrograms").addEventListener("click",()=>void programsDialog());$("kardexStudentData").addEventListener("click",studentDialog);$("kardexPersonalData").addEventListener("click",()=>{if(active&&opened&&studentId)window.PortalPersonalRecord?.requestStudent(studentId);});$("kardexAcademicData").addEventListener("click",()=>void academicDialog());$("kardexIssue").addEventListener("click",()=>void issue());
+    $("kardexKind").addEventListener("change",()=>{
+        syncIssue();
+        if (record) $("kardexPreview").querySelector(".kardex-signatures")?.replaceWith(
+            signatureBlock(record.institution,$("kardexKind").value)
+        );
+    });
     window.addEventListener("afterprint",cleanupPrint);
     window.PortalKardex=Object.freeze({clear,leave,openRoute,show(verify){clear();active=true;recheck=verify;},
         canNavigate(route){return route==="kardex"||!usesFinals(pane)||window.PortalGroupFinals.canLeave();},

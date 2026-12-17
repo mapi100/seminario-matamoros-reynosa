@@ -11,6 +11,7 @@ checks=0
 async def fixture(browser,role='control_escolar',mobile=False):
     context,page,state=await h.fixture(browser,profile={'full_name':'Control de prueba' if role=='control_escolar' else 'Usuario de prueba','role':role,'active':True},start='panel.html#inicio',mobile=mobile)
     record=copy.deepcopy(SAMPLE);record.pop('notes',None);record['method']['display_scale']='10';record['program']['display_scale']='10'
+    record['institution'].update(kardex_prefect_name='Martín de prueba',secretary_general_name='Martín de prueba',rector_name='Rector de prueba',officer_name='Responsable anterior')
     data={'record':record,'institution':record['institution'],'programs':[record['program']],'issues':{},'calls':[],'read_status':200,'write_status':200,'issue_status':200,'issue_started':asyncio.Event(),'gate':None,'read_started':asyncio.Event(),'errors':[],'next_subjects':False}
     def project(program):
         result=copy.deepcopy(data['record'])
@@ -98,15 +99,47 @@ async def main():
             c,page,state,data=await fixture(browser,role);await page.evaluate('location.hash="kardex"');await expect(page.locator('#kardexSection')).to_be_hidden();assert not data['calls'];await expect(page.locator('#workspaceNav [data-route=kardex]')).to_be_hidden()
             await done(c,state,data,role+' cannot open Kardex even by forged URL')
 
-        c,page,state,data=await fixture(browser);await open_record(page);await page.locator('#kardexProgram').select_option(PROGRAM);await expect(page.locator('#kardexPreview .kardex-summary')).to_contain_text('9.7');await expect(page.locator('#kardexRequirements')).to_be_hidden();await page.locator('#kardexKind').select_option('final');await page.locator('#kardexIssue').click();await expect(page.locator('#kardexDialog')).to_contain_text('KDX-2026-000001');assert len(data['issues'])==1
+        c,page,state,data=await fixture(browser);await open_record(page);await page.locator('#kardexProgram').select_option(PROGRAM);await expect(page.locator('#kardexPreview .kardex-summary')).to_contain_text('9.7');await expect(page.locator('#kardexRequirements')).to_be_hidden();signatures=page.locator('#kardexPreview .kardex-signatures p')
+        await expect(signatures).to_have_text(['Martín de prueba','Prefecto de Estudios','Rector de prueba','Rector'])
+        rows=await page.locator('#kardexPreview tbody').all_text_contents()
+        await page.locator('#kardexKind').select_option('final')
+        assert rows and await page.locator('#kardexPreview tbody').all_text_contents()==rows
+        await expect(signatures).to_have_text(['Martín de prueba','Secretario General','Rector de prueba','Rector'])
+        await page.locator('#kardexIssue').click()
+        await expect(page.locator('#kardexDialog .kardex-signatures p')).to_have_text(['Martín de prueba','Secretario General','Rector de prueba','Rector'])
+        await expect(page.locator('#kardexDialog')).to_contain_text('KDX-2026-000001');assert len(data['issues'])==1
         await page.screenshot(path=str(h.ARTIFACTS/'seminario-kardex-emitido.png'),full_page=True)
         await done(c,state,data,'program policy/scale and complete-plan final issue produce a fixed internal folio')
+
+        c,page,state,data=await fixture(browser,mobile=True)
+        await page.set_viewport_size({'width':320,'height':840})
+        data['institution']['kardex_prefect_name']='Pbro. Martín Nicolás Apellido de Prueba'
+        await open_record(page)
+        block=page.locator('#kardexPreview .kardex-signatures')
+        await expect(block).to_be_visible()
+        assert await block.evaluate('s=>s.scrollWidth<=s.clientWidth')
+        positions=await block.locator('p:last-child').evaluate_all('ps=>ps.map(p=>p.offsetTop)')
+        assert len(positions)==2 and positions[0]==positions[1]
+        await done(c,state,data,'narrow mobile signatures fit and align')
+
+        c,page,state,data=await fixture(browser)
+        await open_record(page)
+        await page.locator('#kardexIssue').click()
+        await expect(page.locator('#kardexDialog')).to_be_visible()
+        issue=next(iter(data['issues'].values()))
+        legacy=issue['snapshot']['institution']
+        del legacy['kardex_prefect_name'],legacy['secretary_general_name']
+        await page.locator('#kardexDialog .dialog-close').click()
+        await page.locator('#kardexIssues').get_by_role('button',name='Ver documento').click()
+        await expect(page.locator('#kardexDialog .kardex-signatures p')).to_have_text(
+            ['Responsable anterior','Control Escolar','Rector de prueba','Rector'])
+        await done(c,state,data,'older issued copies preserve their original signers')
 
         c,page,state,data=await fixture(browser);data['record']['student']['student_number']=None
         await open_record(page);await expect(page.locator('#kardexIssue')).to_be_disabled();await page.locator('#kardexStudentData').click();await page.locator('#kx-student_number').fill('MR-2026-001');await page.locator('#kardexSave').click();await expect(page.locator('#kardexDialog')).to_have_count(0);await expect(page.locator('#kardexIssue')).to_be_enabled()
         await done(c,state,data,'matricula can be completed intuitively before issuing')
 
-        c,page,state,data=await fixture(browser);await open_record(page);await page.locator('#kardexInstitution').click();await page.locator('#kx-officer_name').fill('Responsable de prueba');await page.locator('#kardexSave').click();await expect(page.locator('#kardexDialog')).to_have_count(0);await expect(page.locator('#kardexPreview')).to_contain_text('Responsable de prueba');assert data['institution']['cct'] is None or data['institution']['cct']==''
+        c,page,state,data=await fixture(browser);await open_record(page);await page.locator('#kardexInstitution').click();await page.locator('#kx-kardex_prefect_name').fill('Prefecto de prueba');await page.locator('#kx-secretary_general_name').fill('Secretario de prueba');await page.locator('#kardexSave').click();await expect(page.locator('#kardexDialog')).to_have_count(0);await expect(page.locator('#kardexPreview')).to_contain_text('Prefecto de prueba');assert data['institution']['secretary_general_name']=='Secretario de prueba' and data['institution']['officer_name']=='Responsable anterior';assert data['institution']['cct'] is None or data['institution']['cct']==''
         await page.locator('#kardexPrograms').click();await page.get_by_role('button',name='Nuevo programa',exact=True).click();await page.locator('#kx-name').fill('Formación teológica');await page.locator('#kx-plan_name').fill('Plan de prueba');await page.locator('#kardexSave').click();await expect(page.locator('#kardexDialog')).to_have_count(0);await expect(page.locator('#kardexProgram option')).to_have_count(3);assert data['programs'][-1]['pass_mark']==70 and data['programs'][-1]['display_scale']=='10' and data['programs'][-1]['rvoe_number']==''
         await done(c,state,data,'plantel and new programs can be configured without inventing CCT, RVOE or passing criteria')
 
@@ -126,7 +159,7 @@ async def main():
         markup=await page.evaluate('window.__printedHtml');links=await page.locator('link[rel=stylesheet]').evaluate_all('(links)=>links.map(link=>link.outerHTML).join("")');pdfpage=await c.new_page()
         await pdfpage.set_content('<html><head><title>Kardex de muestra con datos ficticios</title><base href="'+html.escape(h.BASE+'/portal/',quote=True)+'">'+links+'</head><body class="kardex-printing">'+markup+'</body></html>',wait_until='networkidle')
         pdfpath=h.ARTIFACTS/'seminario-kardex-ejemplo.pdf';await pdfpage.pdf(path=str(pdfpath),prefer_css_page_size=True,print_background=True);text=subprocess.run(['pdftotext',str(pdfpath),'-'],check=True,capture_output=True,text=True).stdout
-        assert text.count('\f')==1 and 'Filosofía' in text and 'Control Escolar' in text and 'KDX-2026-000001' in text;await pdfpage.close()
+        assert text.count('\f')==1 and 'Filosofía' in text and 'Prefecto de Estudios' in text and 'Martín de prueba' in text and 'KDX-2026-000001' in text;await pdfpage.close()
         await done(c,state,data,'printing refreshes server authorization, prints issued copy and clears temporary document')
 
         c,page,state,data=await fixture(browser);await open_record(page)
@@ -138,7 +171,7 @@ async def main():
         await page.locator('#kardexDialog').get_by_role('button',name='Imprimir / Guardar PDF',exact=True).click();await page.wait_for_function('window.__printHtml');markup=await page.evaluate('window.__printHtml');links=await page.locator('link[rel=stylesheet]').evaluate_all('(links)=>links.map(link=>link.outerHTML).join("")')
         pdfpage=await c.new_page();await pdfpage.set_content('<html><head><base href="'+html.escape(h.BASE+'/portal/',quote=True)+'">'+links+'</head><body class="kardex-printing">'+markup+'</body></html>',wait_until='networkidle')
         pdfpath=h.ARTIFACTS/'seminario-kardex-ejemplo-120-materias.pdf';await pdfpage.pdf(path=str(pdfpath),prefer_css_page_size=True,print_background=True);text=subprocess.run(['pdftotext',str(pdfpath),'-'],check=True,capture_output=True,text=True).stdout
-        assert 'Materia de prueba 120' in text and 'Control Escolar' in text and 'KDX-2026-000001' in text and text.count('Evaluación')>=2 and len(text.split('\f'))>2
+        assert 'Materia de prueba 120' in text and 'Prefecto de Estudios' in text and 'Martín de prueba' in text and 'KDX-2026-000001' in text and text.count('Evaluación')>=2 and len(text.split('\f'))>2
         await pdfpage.close();await done(c,state,data,'multipage PDF preserves all 120 subjects, repeats table headings and includes signatures')
 
         c,page,state,data=await fixture(browser);await open_record(page);await page.locator('#kardexIssue').click();await expect(page.locator('#kardexDialog')).to_be_visible();issue=next(iter(data['issues'].values()));issue['snapshot']['student']['full_name']='=2+3';issue['snapshot']['rows'][0]['name']='+cmd'
