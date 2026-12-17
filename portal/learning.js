@@ -124,6 +124,7 @@
         if (item.pinned) heading.append(badge("Fijado", "pinned"));
         if (item.published === false) heading.append(badge("Borrador", "draft"));
         article.append(heading);
+        window.PortalAvatars?.author(article,item.id);
         const details = [item.course_name || (item.course_id === null ? "Comunidad del Seminario" : ""), item.published_at ? date(item.published_at) : ""].filter(Boolean).join(" · ");
         if (details) article.append(paragraph(details, "learning-meta"));
         article.append(paragraph(item.body));
@@ -281,7 +282,8 @@
         const nav = $("learningCourseNav"); nav.replaceChildren();
         for (const key of Object.keys(tabs)) {
             if (key === "finales" && !canManage()) continue;
-            if (key === "mis-notas" && profile.role !== "student" || ["calificaciones", "participantes"].includes(key) && !canManage()) continue;
+            if (key === "participantes" && !canManage() && !window.PortalAvatars) continue;
+            if (key === "mis-notas" && profile.role !== "student" || key === "calificaciones" && !canManage()) continue;
             const item = link(tabs[key], coursePath(courseId, key));
             if (key === tab) item.setAttribute("aria-current", "page");
             nav.append(item);
@@ -310,6 +312,7 @@
             const instructors = window.PortalCourseInstructors.render(course.instructors);
             instructors.id = "learningCourseInstructors";
             target.append(instructors);
+            window.PortalAvatars?.teachers(instructors,courseId);
         }
         const grid = node("div", undefined, "learning-course-columns");
         const left = node("div", undefined, "learning-course-primary"), right = node("aside", undefined, "learning-course-secondary");
@@ -539,15 +542,30 @@
         if (hasMore) row.append(button("Siguiente", () => action(offset + 30), "learning-button secondary")); target.append(row);
     }
     async function renderParticipants(target, offset = 0) {
-        toolbar(target, "Lista de seminaristas");
+        const directory = profile.role === "student";
+        toolbar(target, directory ? "Participantes" : "Lista de seminaristas");
+        if (directory && !window.PortalAvatars) {
+            note("No se pudo cargar la lista. Actualiza la página.");
+            return;
+        }
+        if (directory) {
+            const teachers = window.PortalCourseInstructors.render(course.instructors);
+            target.append(teachers);
+            window.PortalAvatars.teachers(teachers,courseId);
+        }
         const operation = courseVersion, current = generation, id = courseId;
         const list = node("ul", undefined, "learning-participants"); target.append(list); note("Consultando seminaristas…");
         try {
-            const data = await request("participants", id, offset, 30);
+            const data = directory ? await window.PortalAvatars.course(id,false,offset) : await request("participants", id, offset, 30);
             if (!active || current !== generation || operation !== courseVersion || tab !== "participantes") return;
             if (!validCollection(data.items, 30)) throw new Error("Lista inválida");
             if (!data.items.length) empty(list, "Todavía no hay seminaristas activos inscritos en esta clase.");
-            for (const item of data.items) list.append(node("li", item.name));
+            for (const item of data.items) {
+                const li=node("li",item.name);
+                if (directory) window.PortalAvatars.participant(li,item);
+                else window.PortalAvatars?.bind(li,item.enrollment_id,"enrollment");
+                list.append(li);
+            }
             note("");
             const nav = node("div", undefined, "learning-pagination");
             if (offset) nav.append(button("Anterior", () => { target.replaceChildren(); void renderParticipants(target, Math.max(0, offset - 30)); }, "learning-button secondary"));
@@ -679,7 +697,7 @@
         else if (tab === "anuncios") renderCourseAnnouncements(target);
         else if (tab === "mis-notas") renderOwnGrades(target);
         else if (tab === "calendario") renderCourseCalendar(target);
-        else if (tab === "participantes" && canManage()) void renderParticipants(target);
+        else if (tab === "participantes") void renderParticipants(target);
         else if (tab === "finales" && canManage()) void window.PortalSchoolFinals?.render(target, {courseId, onUnauthorized: unauthorized});
         else if (tab === "calificaciones" && canManage()) void renderGradebook(target, pageOffset);
     }
@@ -694,7 +712,7 @@
             if (!validCourse(data.course) || data.course.id !== id || !validCollection(data.announcements, 200) || !validCollection(data.modules, 100) || !data.modules.every(item => validCollection(item.topics, 500)) || !validCollection(data.assignments, 100) || !validCollection(data.events, 200)) throw new Error("Curso inválido");
             course = data; tab = selectedTab;
             if (tab === "finales" && !canManage()) { location.hash = coursePath(id, profile.role === "student" ? "mis-notas" : "calificaciones"); return; }
-            if (profile.role === "student" && ["calificaciones", "participantes"].includes(tab)) { location.hash = coursePath(id, "mis-notas"); return; }
+            if (profile.role === "student" && tab === "calificaciones") { location.hash = coursePath(id, "mis-notas"); return; }
             if (profile.role !== "student" && tab === "mis-notas") { location.hash = coursePath(id, "calificaciones"); return; }
             renderTab(selectedItem);
         } catch (error) {
@@ -722,7 +740,7 @@
         if (!force && courseId === id && course) {
             courseVersion++; tab = selectedTab;
             if (tab === "finales" && !canManage()) { location.hash = coursePath(id, profile.role === "student" ? "mis-notas" : "calificaciones"); return; }
-            if (profile.role === "student" && ["calificaciones", "participantes"].includes(tab)) { location.hash = coursePath(id, "mis-notas"); return; }
+            if (profile.role === "student" && tab === "calificaciones") { location.hash = coursePath(id, "mis-notas"); return; }
             if (profile.role !== "student" && tab === "mis-notas") { location.hash = coursePath(id, "calificaciones"); return; }
             renderTab(item);
         } else void loadCourse(id, selectedTab, item);

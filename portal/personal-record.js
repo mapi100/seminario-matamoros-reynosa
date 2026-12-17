@@ -90,6 +90,7 @@
         const {student:person,school,review,completion} = record;
         const number = school.student_number || "Matrícula pendiente";
         $("personalStudentName").textContent = person.full_name;
+        window.PortalAvatars?.summary(person);
         $("personalActive").hidden = !student();
         $("personalActive").textContent = person.active ? "Activo" : "Inactivo";
         $("personalAccount").textContent = (student() ? "Seminarista" : person.active ? "Seminarista activo" : "Seminarista inactivo · expediente conservado") + " · " + number;

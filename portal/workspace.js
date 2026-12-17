@@ -43,6 +43,7 @@
     }
 
     function clear() {
+        window.PortalAvatars?.clear();
         window.PortalBulletins?.clear();
         profile = undefined;
         delete document.body.dataset.portalRole;
@@ -52,7 +53,6 @@
         document.getElementById("welcomeTitle").textContent = "Bienvenido al Portal Escolar";
         document.getElementById("workspaceUserName").textContent = "Mi perfil";
         document.getElementById("workspaceAvatar").textContent = "SJ";
-        document.getElementById("professorAvatar").textContent = "";
         document.getElementById("workspaceCoursesLink").href = "#inicio";
         courseName.textContent = "";
         courseName.removeAttribute("title");
@@ -142,9 +142,9 @@
             : name;
         document.getElementById("welcomeTitle").textContent = "Bienvenido, " + greeting;
         document.getElementById("workspaceUserName").textContent = name;
+        if (window.PortalAvatars) return window.PortalAvatars.show(profile);
         const initials = words.slice(0, 2).map(word => word[0]).join("");
         document.getElementById("workspaceAvatar").textContent = initials.toLocaleUpperCase("es");
-        document.getElementById("professorAvatar").textContent = profile.role === "professor" ? initials.toLocaleUpperCase("es") : "";
     }
 
     function show(value) {

@@ -229,6 +229,7 @@
                 const name = document.createElement("span");
                 name.className = "roster-student";
                 name.textContent = student.student_name;
+                window.PortalAvatars?.bind(name,student.enrollment_id,"enrollment");
                 const button = document.createElement("button");
                 button.type = "button";
                 button.className = "back-link grade-open";

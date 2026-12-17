@@ -263,6 +263,7 @@
                 exempt: exempt.checked, reason: reason.value.trim(), score: exempt.checked ? null : window.PortalGradeScale.toWire(mark.value, g.score), feedback: feedback.value, publish: publish.checked });
         });
         form.fields.append(el("h3", student.name), text("Última calificación publicada: " + score(g.published_score)));
+        window.PortalAvatars?.bind(form.fields.querySelector("h3"),student.enrollment_id,"enrollment");
         if (g.submitted_at) form.fields.append(text("Entrega registrada: " + new Date(g.submitted_at).toLocaleString("es-MX")));
         if (g.body) form.fields.append(text(g.body, "learning-prose"));
         if (g.url) { try { const u = new URL(g.url); if (["https:", "http:"].includes(u.protocol) && !u.username && !u.password) { const a = link("Abrir trabajo entregado", u.href); a.target = "_blank"; a.rel = "noopener noreferrer"; form.fields.append(a); } } catch {} }
