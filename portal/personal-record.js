@@ -4,9 +4,9 @@
     const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
     const section = $("personalRecordSection"), form = $("personalForm");
     const groups = [
-        {title:"Identificación",help:"Usa el nombre que aparece en tus documentos. La CURP y el nacimiento se comparten con tu kardex; no se validan ante RENAPO desde el portal.",fields:[
+        {title:"Identificación",help:"Usa el nombre oficial. El portal no valida los datos ante RENAPO.",fields:[
             ["full_name","Nombre completo",160,"text","name"], ["curp","CURP",18,"text","off"], ["birth_date","Fecha de nacimiento",10,"date","bday"],
-            ["birth_place","Lugar de nacimiento (como aparece en la ficha)",160], ["birth_country","País de nacimiento",100], ["birth_state","Estado de nacimiento",100], ["birth_city","Municipio / ciudad de nacimiento",100],
+            ["birth_place","Lugar de nacimiento según la ficha",160], ["birth_country","País de nacimiento",100], ["birth_state","Estado de nacimiento",100], ["birth_city","Municipio o ciudad de nacimiento",100],
             ["nationality","Nacionalidad",100]]},
         {title:"Contacto",help:"El correo de acceso identifica tu cuenta y se muestra como referencia. Un correo de contacto adicional no cambia tu cuenta ni tu contraseña.",fields:[
             ["home_phone","Teléfono de casa",80], ["social_profiles","Facebook y otras redes sociales",500], ["phone","Teléfono personal con lada",40,"tel","tel"], ["alternate_phone","Teléfono alternativo (opcional)",40,"tel"], ["contact_email","Correo de contacto adicional (opcional)",320,"email"]]},
@@ -64,7 +64,7 @@
     function pendingLabel() {
         pending.querySelector("summary").textContent = student()
             ? (pending.open ? "Ocultar pendientes" : "Ver pendientes")
-            : "Ver datos sugeridos pendientes";
+            : (pending.open ? "Ocultar detalle" : "Ver detalle");
     }
     pending.addEventListener("toggle",pendingLabel);
 
@@ -72,8 +72,8 @@
         const compact = student();
         $("studentDetails").hidden = !compact;
         $("studentSections").hidden = !compact;
-        $("personalReload").querySelector("span").textContent = compact ? "Recargar" : "Actualizar datos";
-        $("personalRecordTitle").textContent = compact ? "Datos personales" : "Expedientes de seminaristas";
+        $("personalReload").querySelector("span").textContent = compact ? "Recargar" : "Actualizar";
+        $("personalRecordTitle").textContent = compact ? "Datos personales" : "Expedientes";
         $("personalPrevious").textContent = compact ? "← Anterior" : "Anterior";
         $("personalNext").textContent = compact ? "Siguiente →" : "Siguiente sección";
         pendingLabel();
@@ -93,14 +93,14 @@
         window.PortalAvatars?.summary(person);
         $("personalActive").hidden = !student();
         $("personalActive").textContent = person.active ? "Activo" : "Inactivo";
-        $("personalAccount").textContent = (student() ? "Seminarista" : person.active ? "Seminarista activo" : "Seminarista inactivo · expediente conservado") + " · " + number;
+        $("personalAccount").textContent = (student() ? "Seminarista" : person.active ? "Activo" : "Inactivo · expediente conservado") + " · " + number;
         const state = $("personalReviewState");
         const reviewed = "Revisado por Control Escolar" + (review.reviewer ? " · " + review.reviewer : "") + " · " + fmtDate(review.reviewed_at);
         state.textContent = review.reviewed ? (student() ? "Revisado" : reviewed)
-            : record.updated_at ? (student() ? "Pendiente de revisión" : "Pendiente de revisión por Control Escolar") : "Por completar";
+            : record.updated_at ? "Pendiente de revisión" : "Por completar";
         state.classList.toggle("reviewed",review.reviewed);
         state.title = student() && review.reviewed ? reviewed : "";
-        $("personalProgressText").textContent = student() ? completion.completed+" de 9 datos básicos" : "Datos básicos guardados: "+completion.completed+" de 9";
+        $("personalProgressText").textContent = completion.completed+" de 9 datos básicos";
         $("personalProgress").value=completion.completed;
         $("personalMissing").replaceChildren(...completion.missing.map(label=>create("li",label)));
         pending.hidden = student() && !completion.missing.length;
@@ -188,7 +188,7 @@
                 choice.setAttribute("aria-current",String(i===tab));
             }
         }
-        $("personalSaveHelp").textContent=groups[tab]?.files?"Los PDF se guardan con Subir PDF. Los datos de otras secciones se guardan por separado.":"Puedes completar la información poco a poco.";
+        $("personalSaveHelp").textContent=groups[tab]?.files?"Los PDF se guardan con Subir PDF. Los datos de otras secciones se guardan por separado.":control()?"Puedes guardar datos parciales.":"Puedes completar la información poco a poco.";
         if(groups[tab]?.files&&filesHost)window.PortalPersonalFiles?.mount(filesHost,{compact:student(),studentId:target,onBusy:sync,onForbidden:()=>forbidden({code:"42501"})});
         sync();
         if(focus) {
@@ -209,7 +209,7 @@
         input.value=key==="full_name"?record.student.full_name:key==="curp"||key==="birth_date"?record.identity[key]||"":record.details[key]||"";
         group.append(input);container.append(group);inputs.set(key,input);
         if(key==="curp" && student())input.placeholder="Puedes completarla después";
-        else if(key==="curp")group.append(create("small","Si todavía no la conoces, puedes dejarla pendiente y completar los demás datos."));
+        else if(key==="curp")group.append(create("small","Puede quedar pendiente."));
     }
     function readonly(container,label,value,id) {
         const group=create("div",undefined,"personal-field");group.append(create("span",label));const out=create("output",value||"Sin registrar");if(id)out.id=id;group.append(out);container.append(group);return out;
@@ -240,15 +240,17 @@
         try {const data=await rpc("portal_student_record_read",{p_resource:"record",p_student:id});if(!profile||!opened||g!==generation||op!==operation)return;if(!valid(data,id)||data.can_review!==control())throw new Error("Expediente inválido");record=data;render();
             if(restore?.values){for(const [key,input] of inputs)input.value=Object.hasOwn(restore.values,key)?restore.values[key]:restore.values.details[key]||"";dirty=JSON.stringify(payload())!==baseline;staleDraft=dirty&&restore.token!==record.token;tab=restore.tab;selectTab(tab);age();sync();note(staleDraft?"Tu borrador se conservó, pero el expediente cambió. Copia los cambios que necesites y actualiza antes de guardar.":dirty?"Se conservaron tus cambios sin guardar al volver al portal.":"El expediente ya contiene los datos de tu borrador.",staleDraft?"error":"");}
             else if (student() && !reloading) note("");
-            else note("Expediente actualizado.","success");
+            else note(student() ? "Expediente actualizado." : "Actualizado.","success");
             resume=undefined;
         } catch(error){if(profile&&g===generation&&op===operation&&!forbidden(error))note(errorText(error),"error");}
     }
     async function search(reset=true) {
         if(!profile||!opened||!control())return;const g=generation,op=++operation;if(reset){offset=0;$("personalStudents").replaceChildren();}$("personalMore").disabled=true;note("Buscando seminaristas…");
         try {const data=await rpc("portal_student_record_read",{p_resource:"students",p_search:$("personalSearch").value.trim(),p_offset:offset,p_limit:30});if(!profile||!opened||g!==generation||op!==operation)return;if(!Array.isArray(data.items)||data.items.length>30||typeof data.has_more!=="boolean")throw new Error("Lista inválida");
-            for(const p of data.items){if(!uuid.test(p.id)||typeof p.full_name!=="string")throw new Error("Seminarista inválido");const li=create("li"),info=create("div");info.append(create("strong",p.full_name),create("p",(p.student_number||"Matrícula pendiente")+" · "+(p.active?"Activo":"Inactivo")));li.append(info,button("Abrir expediente",()=>{if(acceptDiscard()){tab=0;void load(p.id);}}));$("personalStudents").append(li);}
-            offset+=data.items.length;$("personalMore").hidden=!data.has_more;note(offset?offset+" seminaristas mostrados.":"No hay seminaristas que coincidan.");
+            for(const p of data.items){if(!uuid.test(p.id)||typeof p.full_name!=="string")throw new Error("Seminarista inválido");const li=create("li"),info=create("div");info.append(create("strong",p.full_name),create("p",(p.student_number||"Matrícula pendiente")+" · "+(p.active?"Activo":"Inactivo")));const openButton=button("Abrir",()=>{if(acceptDiscard()){tab=0;void load(p.id);}});
+                openButton.setAttribute("aria-label","Abrir expediente de "+p.full_name);
+                li.append(info,openButton);$("personalStudents").append(li);}
+            offset+=data.items.length;$("personalMore").hidden=!data.has_more;note(offset?offset+(offset===1?" seminarista":" seminaristas"):"No hay seminaristas que coincidan.");
         } catch(error){if(profile&&g===generation&&op===operation&&!forbidden(error))note(errorText(error),"error");}
         finally {if(g===generation&&op===operation)$("personalMore").disabled=false;}
     }
@@ -305,5 +307,5 @@
     $("personalReload").addEventListener("click",()=>{if(!acceptDiscard())return;resume=undefined;if(target)void load(target,undefined,true);else void search();});
     $("personalChooseOther").addEventListener("click",()=>{if(!acceptDiscard())return;window.PortalPersonalFiles?.clear();filesHost=undefined;operation++;record=undefined;target=undefined;dirty=false;inputs.clear();$("personalGroups").replaceChildren();$("personalEditor").hidden=true;$("personalLookup").hidden=false;$("personalChooseOther").hidden=true;void search();});
     window.addEventListener("beforeunload",event=>{if(opened&&(dirty||saving||window.PortalPersonalFiles?.isBusy())){event.preventDefault();event.returnValue="";}});
-    window.PortalPersonalRecord=Object.freeze({clear,navigate,discardDraft(){resume=undefined;},canNavigate(route){return !opened||route===currentRoute||acceptDiscard();},show(value,verify){clear();if(resume&&(resume.user!==value.id||resume.role!==value.role))resume=undefined;profile=["student","control_escolar"].includes(value.role)?value:undefined;recheck=verify;$("personalProfileLink").textContent=value.role==="student"?"Mis datos personales":value.role==="professor"?"Mi perfil":"Ver mi perfil";if(!profile)resume=undefined;},requestStudent(id){if(!control()||!uuid.test(id)||!acceptDiscard())return;if(opened){tab=0;void load(id);}else{pendingTarget=id;location.hash="expedientes";}}});
+    window.PortalPersonalRecord=Object.freeze({clear,navigate,discardDraft(){resume=undefined;},canNavigate(route){return !opened||route===currentRoute||acceptDiscard();},show(value,verify){clear();if(resume&&(resume.user!==value.id||resume.role!==value.role))resume=undefined;profile=["student","control_escolar"].includes(value.role)?value:undefined;recheck=verify;$("personalProfileLink").textContent=value.role==="student"?"Mis datos personales":"Mi perfil";if(!profile)resume=undefined;},requestStudent(id){if(!control()||!uuid.test(id)||!acceptDiscard())return;if(opened){tab=0;void load(id);}else{pendingTarget=id;location.hash="expedientes";}}});
 })();

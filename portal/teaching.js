@@ -282,7 +282,7 @@
         if (!profile || !uuid.test(profile.id || "") || !["professor", "control_escolar"].includes(profile.role)) return;
         recheckAccess = verifyAccess;
         professorId = profile.id;
-        link.textContent = profile.role === "professor" ? "Mis cursos" : "Ver mis cursos";
+        link.textContent = "Mis cursos";
         document.getElementById("teacherSearch").placeholder = profile.role === "professor" ? "Buscar materia" : "Escribe el nombre o código";
         if (profile.role === "control_escolar") {
             // Debajo del directorio general, en el mismo orden visual y de teclado.

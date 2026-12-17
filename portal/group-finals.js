@@ -609,8 +609,8 @@
         $("groupFinalNotice").hidden = notices.length === 0;
         summary.replaceChildren(...[
             ["Seminaristas", model.students.length],
-            ["Promedio grupal", formatAverage(model.average)],
-            ["Notas pendientes", model.stats.pending]
+            ["Promedio", formatAverage(model.average)],
+            ["Pendientes", model.stats.pending]
         ].map(([label, value]) => {
             const box = node("div");
             box.append(node("span", label), node("strong", value));

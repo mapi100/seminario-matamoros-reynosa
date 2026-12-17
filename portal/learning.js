@@ -133,7 +133,7 @@
         return article;
     }
     function renderAnnouncements(target, items, compact = false) {
-        if (!items.length) return empty(target, profile.role === "professor" ? "Sin anuncios" : compact && profile.role === "student" ? "Sin anuncios." : "Aquí aparecerán los anuncios publicados para tu comunidad y tus cursos.");
+        if (!items.length) return empty(target, profile.role === "professor" ? "Sin anuncios" : compact && ["student", "control_escolar"].includes(profile.role) ? "Sin anuncios." : "Aquí aparecerán los anuncios publicados para tu comunidad y tus cursos.");
         for (const item of items.slice(0, compact ? 5 : 100)) target.append(announcementCard(item, !compact && canManage()));
         if (compact && items.length > 5) target.append(paragraph("Abre cada curso para consultar todos sus anuncios.", "learning-meta"));
     }
@@ -163,7 +163,8 @@
         prev.setAttribute("aria-label", "Mes anterior");
         const next = button("›", () => { calendarMonth = new Date(month.getFullYear(), month.getMonth() + 1, 1); target.replaceChildren(); renderCalendar(target, entries, calendarMonth); }, "learning-calendar-arrow");
         next.setAttribute("aria-label", "Mes siguiente");
-        const monthLabel = new Intl.DateTimeFormat("es-MX", { month: "long", year: "numeric" }).format(month);
+        let monthLabel = new Intl.DateTimeFormat("es-MX", { month: "long", year: "numeric" }).format(month);
+        if (profile.role === "control_escolar") monthLabel = monthLabel[0].toUpperCase() + monthLabel.slice(1);
         heading.append(prev, node("h3", profile.role === "professor" ? monthLabel.replace(" de ", " ") : monthLabel), next);
         calendar.append(heading);
         const grid = node("div", undefined, "learning-calendar-grid");
@@ -214,7 +215,7 @@
         if (work) {
             work.replaceChildren(); widgetHeader(work, workTitle());
             if (dashboard.work.length) { const list = node("ul", undefined, "learning-work-list"); list.append(...dashboard.work.slice(0, 20).map(workCard)); work.append(list); }
-            else empty(work, profile.role === "professor" ? "Sin pendientes" : profile.role === "student" ? "No tienes tareas pendientes." : "Aquí aparecerán las fechas de entrega de tus cursos.");
+            else empty(work, profile.role === "professor" ? "Sin pendientes" : profile.role === "student" ? "No tienes tareas pendientes." : "Sin entregas pendientes.");
         }
         if (calendar) {
             calendar.replaceChildren(); widgetHeader(calendar, "Calendario");
