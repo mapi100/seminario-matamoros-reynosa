@@ -83,6 +83,16 @@ async def main():
         await expect(page.locator('#portalThemeButton')).to_be_visible();await choose(page,'light')
         await done(c,state,'Preferencia persistente entre recargas, pestañas, salida y activación',data)
 
+        for width,height in [(1440,800),(390,844)]:
+            c,page,state=await h.fixture(browser,session=False,start='index.html?estado=sesion_cerrada',mobile=width<700)
+            await page.set_viewport_size({'width':width,'height':height})
+            for mode in ['light','dark','oled']:
+                await choose(page,mode)
+                background=await page.locator('.login-main').evaluate('e=>getComputedStyle(e).backgroundImage')
+                assert 'seminario_altura.jpg' in background,(width,mode,background)
+                await page.screenshot(path=str(h.ARTIFACTS/f'campus-{width}-{mode}.png'),full_page=True,animations='disabled')
+            await done(c,state,f'Foto del seminario en los tres temas a {width} px')
+
         c,page,state=await h.fixture(browser,session=False,start='index.html')
         await page.evaluate('(key)=>localStorage.setItem(key,"<invalid>")',KEY);await page.reload()
         await expect(page.locator('html')).to_have_attribute('data-theme','light')
