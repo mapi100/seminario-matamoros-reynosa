@@ -134,7 +134,10 @@
     function showName() {
         const words = profile.full_name.trim().split(/\s+/);
         // El perfil solo contiene el nombre completo, sin apellidos separados.
-        const name = profile.role === "student"
+        if (profile.role === "control_escolar" && /^(p|pbro|padre|dr|lic|fray)\.?$/i.test(words[0]) && words.length > 1) {
+            words.shift();
+        }
+        const name = profile.role === "student" || profile.role === "control_escolar"
             ? words.slice(0, words.length >= 4 ? 2 : 1).join(" ")
             : profile.full_name;
         const greeting = profile.role === "professor"

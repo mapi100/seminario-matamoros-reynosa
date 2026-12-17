@@ -63,7 +63,7 @@ async def fixture(browser,role='student',mobile=False):
 async def open_record(page,role='student'):
     await page.evaluate('location.hash="'+('mi-perfil' if role=='student' else 'expedientes')+'"')
     if role=='control_escolar':await expect(page.locator('#personalStudents li')).to_have_count(2);await page.locator('#personalStudents li').first.get_by_role('button',name='Abrir expediente').click()
-    await expect(page.locator('#personal-full_name')).to_be_visible();await expect(page.locator('#personalStatus')).to_have_text('Expediente actualizado.' if role=='control_escolar' else '')
+    await expect(page.locator('#personal-full_name')).to_be_visible();await expect(page.locator('#personalStatus')).to_have_text('Actualizado.' if role=='control_escolar' else '')
 
 async def done(c,state,data,label):
     global checks

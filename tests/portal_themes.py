@@ -46,8 +46,8 @@ async def main():
                 await expect(page.locator('#portalThemeOptions small:visible')).to_have_count(0)
                 await page.keyboard.press('Escape')
                 await expect(page.locator('#logoutButton')).to_have_accessible_name('Cerrar sesión')
-                assert await page.locator('#logoutButton svg').is_visible() == (mobile and role in ('student','professor'))
-                assert await page.locator('#workspaceWelcome').is_visible() == (role=='control_escolar')
+                assert await page.locator('#logoutButton svg').is_visible() == mobile
+                await expect(page.locator('#workspaceWelcome')).to_be_hidden()
                 if role=='student':
                     await expect(page.locator('#learningSidebar #formationOwn')).to_be_visible()
                     courses=await page.locator('#subjectsSection').bounding_box()
@@ -56,6 +56,9 @@ async def main():
                         assert history['y'] >= courses['y'] + courses['height']
                     else:
                         assert history['x'] >= courses['x'] + courses['width']
+                elif role=='control_escolar':
+                    await expect(page.locator('#workspaceUserName')).to_have_text('Control Escolar')
+                    await expect(page.locator('#welcomeTitle')).to_have_text('Bienvenido, Control Escolar')
                 else:
                     await expect(page.locator('#workspaceUserName')).to_have_text(state['profile']['full_name'])
                 for mode in ['dark','oled','light']:
