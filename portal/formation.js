@@ -49,16 +49,42 @@
         $("formationOwn").hidden=true;$("formationOwnSummary").replaceChildren();
         $("formationPeriod").replaceChildren();$("formationSearch").value="";$("formationFilter").value="";periods=[];
     }
-    function historyList(items,target) {
-        target.replaceChildren();if(!items.length){target.append(el("p","Todavía no hay etapas registradas para este seminarista."));return;}
-        const list=el("ol",undefined,"formation-history");for(const row of items){const item=el("li");
-            item.dataset.stage=row.stage_code;item.append(el("strong",row.period_name),el("p",label(row)),el("small",stage(row.stage_code).ecclesial_name));list.append(item);}target.append(list);
+    function historyList(items, target, compact = false) {
+        target.replaceChildren();
+        if (!items.length) {
+            target.append(el("p", compact ? "Sin periodos registrados." : "Todavía no hay etapas registradas para este seminarista."));
+            return;
+        }
+        const list = el("ol", undefined, "formation-history");
+        for (const row of items) {
+            const item = el("li");
+            const info = stage(row.stage_code);
+            const semester = compact ? info.name + " · " + row.semester + ".º semestre" : label(row);
+            item.dataset.stage = row.stage_code;
+            item.append(el("strong", row.period_name), el("p", semester), el("small", info.ecclesial_name));
+            list.append(item);
+        }
+        target.append(list);
+    }
+    function ownHistory(items) {
+        // La consulta devuelve primero el periodo más reciente.
+        const target = $("formationOwnSummary");
+        historyList(items.slice(0, 1), target, true);
+        if (items.length < 2) return;
+        const details = el("details");
+        const summary = el("summary", "Ver periodos anteriores");
+        details.addEventListener("toggle", () => {
+            summary.textContent = details.open ? "Ocultar periodos anteriores" : "Ver periodos anteriores";
+        });
+        historyList(items.slice(1), details, true);
+        details.prepend(summary);
+        target.append(details);
     }
     async function own() {
         const g=generation;
         try {const result=await rpc("portal_formation_read",{p_resource:"own"});if(!profile||g!==generation)return;
             if(!validHistory(result?.history))throw new Error("Trayectoria inválida");
-            historyList(result.history,$("formationOwnSummary"));$("formationOwn").hidden=false;
+            ownHistory(result.history);$("formationOwn").hidden=false;
         } catch(error) {if(profile&&g===generation){$("formationOwn").hidden=false;failure(error,$("formationOwnSummary"));}}
     }
     function semesterOptions(code,value="") {

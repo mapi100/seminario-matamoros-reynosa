@@ -97,7 +97,16 @@ async def main():
         await done(c,state,data,'a late read cannot restore formation data after navigation')
 
         c,page,state,data,kdata=await fixture(browser,'student');data['history']=[history()];await page.reload()
-        await expect(page.locator('#formationOwnSummary')).to_contain_text('Filosofía · Semestre 3 de 6')
+        await expect(page.locator('#formationOwnSummary')).to_contain_text('Filosofía · 3.º semestre')
+        await expect(page.locator('#formationOwn summary')).to_have_count(0)
+        data['history']=[dict(history(4, period=P2), period_name='Ene–May 2027'), history()]
+        await page.reload()
+        await expect(page.locator('#learningSidebar #formationOwn li:visible')).to_have_count(1)
+        await expect(page.locator('#formationOwn li:visible')).to_contain_text('Ene–May 2027')
+        await page.get_by_text('Ver periodos anteriores', exact=True).click()
+        await expect(page.locator('#formationOwn details li')).to_be_visible()
+        await page.get_by_text('Ocultar periodos anteriores', exact=True).click()
+        await expect(page.locator('#formationOwn details li')).to_be_hidden()
         await expect(page.locator('#workspaceNav [data-route=etapas]')).to_be_hidden()
         assert not any('p_semester' in x for x in data['calls']);await page.evaluate('location.hash="etapas"');await expect(page.locator('#formationSection')).to_be_hidden()
         await page.locator('#logoutButton').click();await expect(page).to_have_url(h.BASE+'/portal/index.html?estado=sesion_cerrada')

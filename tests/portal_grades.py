@@ -29,7 +29,11 @@ async def finished(context, state, label):
     assert not state['errors'], state['errors']
     assert not state['route_errors'], state['route_errors']
     assert all(method in ['GET', 'OPTIONS'] or '/auth/v1/' in url
-               or (method == 'POST' and url.endswith('/rpc/portal_learning_read'))
+               or (method == 'POST' and url.endswith((
+                   '/rpc/portal_learning_read', '/rpc/portal_formation_read', '/rpc/portal_course_groups_read',
+                   '/rpc/portal_bulletin_can_edit', '/rpc/portal_bulletin_current', '/rpc/portal_course_board_read',
+                   '/rpc/portal_admin_cleanup_files', '/rpc/portal_control_activity_read'
+               )))
                for method, url in state['requests']), state['requests']
     checks += 1
     print('PASS ' + label, flush=True)
@@ -50,16 +54,16 @@ async def main():
             grades=[grade(1, 85.5), grade(2, 0), grade(3, 100)])
         await complete(page)
         assert await page.locator('.subject-grade').all_text_contents() == [
-            'Calificación publicada: 85.5 / 100',
-            'Calificación publicada: 0 / 100',
-            'Calificación publicada: 100 / 100']
+            'Final: 8.6',
+            'Final: 0.0',
+            'Final: 10.0']
         assert state['grade_requests'][0]['ids'] == [harness.subject(i)['id'] for i in range(1, 4)]
         await page.screenshot(path=str(harness.ARTIFACTS / 'grades-desktop.png'), full_page=True)
         before = len(state['grade_requests'])
         state['grades'] = [grade(1, 91.25)]
         await page.reload(wait_until='networkidle')
         await complete(page)
-        await expect(page.locator('.subject-grade').first).to_have_text('Calificación publicada: 91.25 / 100')
+        await expect(page.locator('.subject-grade').first).to_have_text('Final: 9.1')
         assert len(state['grade_requests']) > before
         await finished(context, state, 'published decimal, zero and100 are rendered; reload fetches updated grades')
 
@@ -67,7 +71,7 @@ async def main():
         # empty result in either case and must not claim which one exists.
         context, page, state = await harness.fixture(browser, grades=[])
         await complete(page)
-        assert await page.locator('.subject-grade').all_text_contents() == ['Sin calificación publicada'] * 2
+        assert await page.locator('.subject-grade').all_text_contents() == ['Final pendiente'] * 2
         await expect(page.locator('#subjectsRetry')).to_be_hidden()
         await finished(context, state, 'absent and unpublished rows have the same generic text')
 
@@ -83,8 +87,8 @@ async def main():
             state['grades'] = [grade(1, 88)]
             await page.locator('#subjectsRetry').click()
             await complete(page)
-            await expect(page.locator('.subject-grade').first).to_have_text('Calificación publicada: 88 / 100')
-            await expect(page.locator('.subject-grade').nth(1)).to_have_text('Sin calificación publicada')
+            await expect(page.locator('.subject-grade').first).to_have_text('Final: 8.8')
+            await expect(page.locator('.subject-grade').nth(1)).to_have_text('Final pendiente')
             await expect(page.locator('#subjectsRetry')).to_be_hidden()
             assert len([url for _, url in state['requests'] if '/rest/v1/profiles' in url]) > before_profiles
             await finished(context, state, f'grade HTTP{status} preserves subjects and retry revalidates access')
@@ -107,7 +111,7 @@ async def main():
             await expect(page.locator('#subjectsList .subject-item')).to_have_count(2)
             assert await page.locator('.subject-grade').all_text_contents() == ['No fue posible consultar la calificación.'] * 2
             await expect(page.locator('#subjectsRetry')).to_be_visible()
-            assert 'Calificación publicada:' not in await page.locator('#subjectsList').inner_text()
+            assert 'Final:' not in await page.locator('#subjectsList').inner_text()
             await finished(context, state, label + ' fails closed without losing subjects')
 
         for role in ['professor', 'control_escolar']:
@@ -146,7 +150,7 @@ async def main():
         await expect(page.locator('#subjectsList .subject-item')).to_have_count(23)
         assert state['grade_requests'][1]['ids'] == [harness.subject(i)['id'] for i in range(21, 24)]
         assert await page.locator('.subject-grade').all_text_contents() == [
-            f'Calificación publicada: {i} / 100' for i in range(1, 24)]
+            f'Final: {i / 10:.1f}' for i in range(1, 24)]
         await finished(context, state, 'grade batches include only current20 then3, excluding the lookahead row')
 
         context, page, state = await harness.fixture(
@@ -158,7 +162,7 @@ async def main():
         await page.locator('#subjectsMore').click()
         await complete(page)
         await expect(page.locator('#subjectsList .subject-item')).to_have_count(23)
-        await expect(page.locator('.subject-grade').nth(20)).to_have_text('Calificación publicada: 75 / 100')
+        await expect(page.locator('.subject-grade').nth(20)).to_have_text('Final: 7.5')
         assert await page.locator('.subject-grade').first.text_content() == 'No fue posible consultar la calificación.'
         await expect(page.locator('#subjectsStatus')).to_contain_text('No fue posible consultar las calificaciones.')
         await expect(page.locator('#subjectsRetry')).to_be_visible()
@@ -192,7 +196,7 @@ async def main():
         state['grades'] = [grade(1, 77)]
         await page.evaluate('Object.defineProperty(document,"visibilityState",{configurable:true,get:()=>"visible"}); document.dispatchEvent(new Event("visibilitychange"))')
         await complete(page)
-        await expect(page.locator('.subject-grade').first).to_have_text('Calificación publicada: 77 / 100')
+        await expect(page.locator('.subject-grade').first).to_have_text('Final: 7.7')
         assert len(state['grade_requests']) == 2
         await finished(context, state, 'hidden tab clears grades and visible return fetches a fresh result')
 
@@ -203,14 +207,14 @@ async def main():
         state['grades'] = [grade(1, 90)]
         await page.evaluate('window.dispatchEvent(new PageTransitionEvent("pageshow", {persisted:true}))')
         await complete(page)
-        await expect(page.locator('.subject-grade').first).to_have_text('Calificación publicada: 90 / 100')
+        await expect(page.locator('.subject-grade').first).to_have_text('Final: 9.0')
         assert len(state['grade_requests']) == 2
         await finished(context, state, 'restored page discards old grade and rechecks access')
 
         context, page, state = await harness.fixture(browser, mobile=True, grades=[grade(1, 85.5)])
         await complete(page)
         assert await page.evaluate('document.documentElement.scrollWidth <= innerWidth')
-        await expect(page.locator('.subject-grade').first).to_have_text('Calificación publicada: 85.5 / 100')
+        await expect(page.locator('.subject-grade').first).to_have_text('Final: 8.6')
         await page.screenshot(path=str(harness.ARTIFACTS / 'grades-mobile.png'), full_page=True)
         await finished(context, state, 'grade presentation fits mobile without horizontal overflow')
 

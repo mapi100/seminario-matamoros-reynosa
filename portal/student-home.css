@@ -1,0 +1,110 @@
+/* El encabezado y los widgets se comparten con docentes y Control Escolar. */
+[data-portal-role=student] #portalThemeOptions { width:184px; padding:7px; }
+[data-portal-role=student] #portalThemeOptions small { display:none; }
+[data-portal-role=student] #portalThemeOptions legend {
+    position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); padding:0;
+}
+[data-portal-role=student] #portalThemeOptions label { margin:0; padding:8px 10px; gap:11px; }
+[data-portal-role=student] .portal-theme-swatch { width:31px; height:33px; }
+
+[data-portal-role=student][data-view=inicio] #panelContent {
+    grid-template-columns:minmax(0,1fr) minmax(280px,28.65%); gap:22px;
+}
+[data-portal-role=student] #workspaceHero {
+    min-height:165px; margin:0; padding:25px 34px; background-position:center 51%;
+    background-image:linear-gradient(90deg,#061936ce,#06193640),url("../images/seminario_completo.jpg");
+    flex-flow:row wrap; align-content:center; justify-content:flex-start; column-gap:25px;
+}
+[data-portal-role=student] #workspaceHero > p { display:none; }
+[data-portal-role=student] #welcomeTitle { flex-basis:100%; font-size:33px; font-weight:600; margin:0; }
+[data-portal-role=student] #workspaceHero .profile-link {
+    margin:15px 0 0; line-height:1.5; text-decoration:none; text-underline-offset:4px;
+}
+[data-portal-role=student] #workspaceHero .profile-link:hover { text-decoration:underline; }
+
+/* Materias inscritas, tanto en Inicio como en Mis cursos. */
+[data-portal-role=student] #subjectsSection { padding:23px; }
+[data-portal-role=student] #mis-materias { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+[data-portal-role=student] #subjectsTitle,
+[data-portal-role=student] #formationOwnTitle,
+[data-portal-role=student] .campus-widget h2 { font-size:20px; line-height:1.3; margin:0; }
+[data-portal-role=student] #studentCount { color:var(--theme-muted); font-weight:400; }
+[data-portal-role=student] #studentTools { margin:0; width:266px; max-width:100%; }
+[data-portal-role=student] #studentTools label { position:relative; }
+[data-portal-role=student] #studentTools svg { position:absolute; top:12px; left:12px; color:var(--theme-muted); pointer-events:none; }
+[data-portal-role=student] #studentSearch { padding-left:38px; font-size:14px; border-radius:6px; }
+[data-portal-role=student] #studentPeriodTabs { margin:7px 0 19px; gap:24px; }
+[data-portal-role=student] #studentPeriodTabs button { font-size:14px; }
+[data-portal-role=student] #studentFilterStatus { font-size:14px; color:var(--theme-muted); }
+[data-portal-role=student] #subjectsSection :is(#subjectsStatus,#studentFilterStatus,#studentPeriodTabs):empty,
+[data-portal-role=student] .subjects-actions:not(:has(button:not([hidden]))) { display:none; }
+[data-portal-role=student] #subjectsList {
+    grid-template-columns:repeat(auto-fill,minmax(min(100%,215px),1fr)); gap:16px;
+}
+[data-portal-role=student] .subject-item {
+    display:flex; flex-direction:column; padding:0 14px; border-radius:7px;
+}
+[data-portal-role=student] .subject-item::before { margin:0 -14px 13px; height:105px; }
+[data-portal-role=student] .subject-meta { font-size:12px; line-height:1.4; }
+[data-portal-role=student] .subject-meta span { font-size:inherit; color:var(--theme-muted); }
+[data-portal-role=student] .subject-period::before { content:"·"; margin:0 10px; }
+[data-portal-role=student] .subject-name { flex:1; margin:6px 0 12px; font-size:17px; line-height:1.34; font-weight:500; }
+[data-portal-role=student] .subject-footer {
+    display:flex; justify-content:space-between; align-items:center; gap:8px; border-top:1px solid var(--theme-line);
+}
+[data-portal-role=student] .subject-grade { font-size:13px; margin:0; padding:0; border:0; }
+[data-portal-role=student] .subject-footer .course-enter {
+    flex:none; margin:0; padding:0; min-height:42px; font-size:14px; color:var(--theme-accent);
+}
+[data-portal-role=student] .subject-footer .course-enter::after { content:"→"; margin-left:5px; font-size:16px; }
+
+/* Trayectoria y actividad del campus. */
+[data-portal-role=student] #learningSidebar { grid-row:2; gap:20px; }
+[data-portal-role=student] #formationOwn,
+[data-portal-role=student] .campus-widget { padding:21px; }
+[data-portal-role=student] #formationOwn .formation-history { margin:15px 0 0; }
+[data-portal-role=student] #formationOwn li { padding:12px 15px; font-size:15px; line-height:1.35; background:var(--theme-raised); }
+[data-portal-role=student] #formationOwn small { color:var(--theme-muted); font-size:13px; }
+[data-portal-role=student] #formationOwn summary {
+    display:flex; align-items:center; justify-content:space-between; gap:10px; cursor:pointer;
+    margin:10px 0 -5px; min-height:34px; font-size:14px; color:var(--theme-accent);
+}
+[data-portal-role=student] #formationOwn summary::-webkit-details-marker { display:none; }
+[data-portal-role=student] #formationOwn summary::after {
+    content:""; width:7px; height:7px; margin-right:5px; border:solid currentColor; border-width:0 1.5px 1.5px 0; transform:rotate(45deg);
+}
+[data-portal-role=student] #formationOwn details[open] summary::after { transform:rotate(225deg); }
+[data-portal-role=student] .campus-widget .learning-widget-heading { margin-bottom:14px; }
+[data-portal-role=student] .campus-widget .learning-announcement { padding:12px 0; }
+[data-portal-role=student] .campus-widget .learning-announcement:first-of-type { padding-top:0; }
+[data-portal-role=student] .campus-widget :is(.learning-announcement,.learning-work-item):last-child { padding-bottom:0; }
+[data-portal-role=student] .campus-widget .learning-row-heading { gap:6px; }
+[data-portal-role=student] .campus-widget :is(.learning-row-heading h3,.learning-work-title) { font-size:15px; font-weight:600; color:var(--theme-accent); }
+[data-portal-role=student] .campus-widget :is(.learning-prose,.learning-empty,.learning-meta) { margin:7px 0 0; font-size:14px; line-height:1.5; }
+[data-portal-role=student] .campus-widget .learning-text-link { font-size:14px; }
+
+@media (max-width:760px) {
+    [data-portal-role=student] .header-container:has(.portal-theme) { padding:7px 0; width:calc(100% - 24px); min-height:66px; gap:10px; }
+    [data-portal-role=student] .brand-name { max-width:none; font-size:clamp(12px,3.85vw,15px); }
+    [data-portal-role=student] .brand-small { font-size:clamp(7px,2.25vw,9px); }
+    [data-portal-role=student] #logoutButton,
+    [data-portal-role=student] #menuToggle { width:36px; height:36px; padding:6px; }
+    [data-portal-role=student] #logoutButton span { display:none; }
+    [data-portal-role=student] #logoutButton svg { display:block; }
+    [data-portal-role=student] #workspaceNav { top:70px; }
+    [data-portal-role=student][data-view=inicio] #panelContent { grid-template-columns:minmax(0,1fr); gap:16px; }
+    [data-portal-role=student] #workspaceHero { min-height:129px; padding:14px 19px; column-gap:20px; }
+    [data-portal-role=student] #welcomeTitle { font-size:24px; }
+    [data-portal-role=student] #workspaceHero .profile-link { font-size:14px; margin-top:12px; }
+    [data-portal-role=student] #subjectsSection { padding:16px; }
+    [data-portal-role=student] #subjectsTitle { font-size:19px; }
+    [data-portal-role=student] #studentTools { width:100%; }
+    [data-portal-role=student] #studentSearch { font-size:16px; }
+    [data-portal-role=student] #studentPeriodTabs { margin:4px 0 15px; }
+    [data-portal-role=student] #subjectsList { gap:14px; grid-template-columns:repeat(auto-fill,minmax(min(100%,245px),1fr)); }
+    [data-portal-role=student] .subject-item::before { height:98px; }
+    [data-portal-role=student] .subject-name { font-size:18px; }
+    [data-portal-role=student] .subject-grade { font-size:14px; }
+    [data-portal-role=student] #learningSidebar { gap:16px; }
+    [data-portal-role=student] #formationOwn { padding:17px; }
+}

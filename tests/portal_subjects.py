@@ -377,6 +377,24 @@ async def main():
         assert len(state['enrollment_requests'])>before
         await finished(context,state,'student renders own subjects and reload fetches again')
 
+        rows=[subject(1,name='Latín'),subject(2,name='Lógica'),subject(3,name='Ética')]
+        rows[2]['academic_periods']['name']='Periodo anterior'
+        context,page,state=await fixture(browser,rows=rows,mobile=True)
+        await visible(page)
+        await expect(page.locator('#subjectsTitle')).to_have_text('Mis cursos (3)')
+        await expect(page.locator('#studentPeriod')).to_be_hidden()
+        await page.get_by_role('button',name='Periodo anterior',exact=True).click()
+        await expect(page.locator('#subjectsTitle')).to_have_text('Mis cursos (1)')
+        await expect(page.locator('.subject-item:visible .subject-name')).to_have_text('Ética')
+        await page.locator('#studentSearch').fill('MAT-002')
+        await expect(page.locator('#subjectsTitle')).to_have_text('Mis cursos (0)')
+        await expect(page.locator('#studentFilterStatus')).to_be_visible()
+        await page.locator('#studentPeriodTabs').get_by_text('Todos',exact=True).click()
+        await expect(page.locator('.subject-item:visible .subject-name')).to_have_text('Lógica')
+        await page.locator('#studentSearch').clear()
+        await expect(page.locator('.subject-item:visible')).to_have_count(3)
+        await finished(context,state,'student search and period tabs combine and update the count')
+
         context,page,state=await fixture(browser,rows=[])
         await visible(page)
         await expect(page.locator('#subjectsStatus')).to_contain_text('Todavía no tienes materias inscritas.')
