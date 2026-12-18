@@ -3,7 +3,8 @@
 ## Qué cambia
 
 - Las tarjetas de cursos, las cabeceras dentro de cada clase y las tarjetas de
-  unidades usan colores. El color se mantiene según el código de la materia.
+  unidades comparten la [portada del curso](portadas-cursos.md). El código de
+  la materia determina el color de respaldo.
 - El inicio de Control Escolar coloca **Mis cursos** y los accesos de
   administración en filas distintas. Los anuncios, las tareas y el calendario
   permanecen a la derecha en computadora; en móvil se apilan.

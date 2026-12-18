@@ -21,17 +21,14 @@ esta sesión. No pegar claves service_role en el navegador ni en GitHub.
 
 ## Boletín en la página pública
 
-El enlace **Boletín** aparece inmediatamente antes de **Portal Escolar**, con fondo
-`--gold` y texto `--blue-dark`, coherentes con la paleta institucional. Abre en otra
-pestaña con `noopener noreferrer` y etiqueta accesible. Se adapta al encabezado móvil.
+El botón **Boletín** aparece junto a **Portal Escolar** en computadora y celular.
+Abre la edición vigente en otra pestaña de Heyzine. La página pública consulta
+el identificador de la edición al cargar y al volver a la pestaña. Si la consulta
+falla, conserva el último enlace disponible o el enlace inicial de la portada.
 
-Destino proporcionado por el administrador:
-
-<https://heyzine.com/flip-book/7a5456d5db.html#page/1>
-
-Es un enlace directo: no descarga ni incrusta el flipbook al abrir el sitio público.
-No se copiará contenido de Heyzine al repositorio. Las verificaciones locales comprueban
-URL, posición, apariencia y dimensiones; no acreditan disponibilidad del servicio externo.
+Para asignar responsables, publicar o restaurar una edición, consulta la
+[guía del boletín](boletin.md). La instalación de archivos personales y la
+gestión de ediciones tienen migraciones distintas.
 
 ## Uso de Archivos
 

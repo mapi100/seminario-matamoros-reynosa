@@ -1,38 +1,34 @@
-# seminario-matamoros-reynosa
-Página Web Oficial del Seminario Diocesano de Matamoros-Reynosa.
+# Seminario Diocesano San José de Matamoros-Reynosa
 
-Documentación del proyecto:
+[Sitio oficial](https://seminariomr.org/) · [Portal Escolar](https://seminariomr.org/portal/) · [Índice de documentación](docs/README.md)
 
-- [Ficha de inscripción, matrículas y Prefecto de Estudios](docs/actualizacion-ficha-inscripcion.md)
+El sitio público presenta la historia del Seminario, las etapas de formación, el equipo formador y el boletín. El Portal Escolar reúne las herramientas de seminaristas, profesores y Control Escolar.
 
-- [Boletín público y PDF privados en el perfil del seminarista](docs/archivos-personales-y-boletin.md)
+## Guías por tarea
 
-- [Apariencia del portal: Claro, Oscuro y OLED](docs/temas-portal.md)
-- [Filtros de inscripción por etapa, semestre y nombre; tipografía más legible](docs/filtros-etapas-legibilidad.md)
-- [Inscribir varios seminaristas, profesores agrupados y menú en una fila](docs/inscripciones-multiples-y-profesores.md)
-- [Clases por bloques e inscripción directa de alumnos y profesores](docs/clases-e-inscripciones.md)
-- [Organizador visual de materias e inscripciones por etapa y curso](docs/organizador-cursos.md)
+| Quiero… | Guía |
+| --- | --- |
+| Consultar materias o completar un expediente | [Mis materias](docs/mis-materias.md) · [Expediente personal](docs/expediente-personal.md) |
+| Preparar una clase o publicar notas | [Aula virtual](docs/aula-virtual.md) · [Captura de calificaciones](docs/capturar-calificaciones.md) |
+| Organizar grupos e inscripciones | [Etapas y grupos](docs/grupos-en-etapas.md) · [Inscripciones](docs/clases-e-inscripciones.md) |
+| Emitir o reimprimir documentos | [Boletas](docs/boletas-semestrales.md) · [Kardex](docs/kardex.md) · [Boletas por grupo](docs/control-escolar-finales-y-zip.md) |
+| Publicar una edición del boletín | [Permisos, publicación y recuperación de ediciones](docs/boletin.md) |
 
-- [Clases por curso: CI-1, CI-2, Filosofía y Teología](docs/clases-por-curso.md)
+## Estructura del repositorio
 
-- [Portadas automáticas al subir fotos a GitHub](docs/portadas-cursos.md)
-- [Promedios automáticos y ponderaciones por clase](docs/promedios-ponderados.md)
-- [Captura por categorías sin crear actividades y ajuste de final](docs/calificaciones-por-categoria.md)
-- [Control Escolar: todos los cursos, captura de finales y boletas en ZIP](docs/control-escolar-finales-y-zip.md)
-- [Campus autónomo: navegación, clases, personas e invitaciones](docs/campus-autonomo.md)
-- [Aula virtual: anuncios, contenido, tareas, entregas y libro de calificaciones](docs/aula-virtual.md)
-- [Conectar Resend gratuito para invitaciones y recuperación de contraseña](docs/correo-resend.md)
-- [Configurar seminariomr.org con Porkbun, Cloudflare, HTTPS e indexación](docs/dominio-seminariomr.md)
-- [Portal y comprobaciones del acceso](portal/README.md)
-- [Esquema SQL y comprobación de RLS](supabase/README.md)
-- [Instalar y probar Mis materias](docs/mis-materias.md)
-- [Instalar y probar calificaciones publicadas](docs/calificaciones.md)
-- [Instalar y probar el panel de profesor](docs/profesores.md)
-- [Guardar y publicar calificaciones desde el portal](docs/capturar-calificaciones.md)
-- [Crear periodos y materias desde Control Escolar](docs/control-escolar.md)
+| Ubicación | Contenido |
+| --- | --- |
+| Raíz | Página pública, estilos, navegación, enlace al boletín y configuración del dominio |
+| [images/](images/) y [fonts/](fonts/) | Fotografías, escudos y tipografía del sitio |
+| [portal/](portal/) | Acceso, paneles y herramientas escolares |
+| [supabase/](supabase/) | Migraciones, funciones, plantillas y pruebas de la base de datos |
+| [scripts/](scripts/) y [tests/](tests/) | Utilidades de mantenimiento y pruebas del portal |
+| [docs/](docs/README.md) | Manuales por tema e instrucciones históricas |
 
-- [Generar y reimprimir kardex desde Control Escolar](docs/kardex.md)
-- [Expediente personal del seminarista y revisión de Control Escolar](docs/expediente-personal.md)
-- [Etapas formativas: Introductorio, Filosofía y Teología](docs/etapas-formativas.md)
+## Publicación y datos
 
-Gestión de grupos e inscripción conjunta desde [Etapas y semestres](docs/grupos-en-etapas.md).
+GitHub Pages publica la raíz de `main` en [seminariomr.org](https://seminariomr.org/). La página y el portal usan HTML, CSS y JavaScript. El catálogo de [portadas de los cursos](docs/portadas-cursos.md) se genera por separado.
+
+Los cambios en GitHub **no ejecutan las migraciones de Supabase**. Antes de aplicar una actualización, revisa la [guía de la base de datos](supabase/README.md) y confirma qué migraciones están instaladas.
+
+Mantén fuera del repositorio las claves secretas, las contraseñas y los documentos personales o académicos reales. Para las pruebas utiliza datos ficticios.
