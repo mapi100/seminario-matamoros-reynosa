@@ -61,14 +61,13 @@
     }
     </script>
 
-    <link rel="stylesheet" href="style.css?v=20261103-boletin-1">
+    <link rel="stylesheet" href="style.css?v=portada-2">
+    <script defer src="home.js?v=2"></script>
     <script defer src="portal/supabase-config.js?v=20261021-aula-1"></script>
     <script defer src="bulletin.js?v=20261214-1"></script>
 </head>
 
 <body>
-
-
 
     <!-- ========================================
          HEADER
@@ -77,38 +76,45 @@
     <header class="site-header">
         <div class="container header-content">
 
-    <a href="#inicio" class="brand">
-        <img
-            src="images/escudo_seminario_nuevo-Photoroom.png"
-            alt="Escudo del Seminario Diocesano San José"
-            class="brand-logo"
-            width="1050"
-            height="1280"
-        >
-        <div class="brand-text">
-            <span class="brand-small">
-                Seminario Diocesano San José
-            </span>
-            <span class="brand-name">
-                Matamoros-Reynosa
-            </span>
-        </div>
+            <a href="#inicio" class="brand">
+                <img
+                    src="images/escudo_seminario_nuevo-Photoroom.png"
+                    alt="Escudo del Seminario Diocesano San José"
+                    class="brand-logo"
+                    width="1050"
+                    height="1280"
+                >
+                <div class="brand-text">
+                    <span class="brand-small">
+                        Seminario Diocesano San José
+                    </span>
+                    <span class="brand-name">
+                        Matamoros-Reynosa
+                    </span>
+                </div>
 
-    </a>
+            </a>
 
-            <nav class="main-nav" aria-label="Navegación principal">
+            <button hidden class="menu-toggle" type="button" aria-label="Menú principal"
+                    aria-controls="main-nav" aria-expanded="false">
+                <svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M2 5h20M2 12h20M2 19h20"/>
+                </svg>
+            </button>
+            <nav id="main-nav" class="main-nav" aria-label="Navegación principal">
                 <a href="#inicio">Inicio</a>
                 <a href="#seminario">Seminario</a>
                 <a href="#formacion">Formación</a>
                 <a href="#equipo-formador">Equipo Formador</a>
-                <a href="#informacion">Información</a>
+                <a href="#informacion">Contacto</a>
+            </nav>
+            <div class="header-actions">
                 <a href="https://heyzine.com/flip-book/e358a3990a.html#page/1" class="nav-boletin" target="_blank" rel="noopener noreferrer" aria-label="Boletín del Seminario (abre en otra pestaña)">Boletín</a>
                 <a href="portal/index.html" class="nav-portal">Portal Escolar</a>
-            </nav>
+            </div>
 
         </div>
     </header>
-
 
     <!-- ========================================
          CONTENIDO PRINCIPAL
@@ -124,7 +130,6 @@
             <div class="container hero-layout">
 
                 <div class="hero-text">
-                    <p class="section-label">Seminario Diocesano San José</p>
 
                     <h1>
                         Formación sacerdotal
@@ -132,10 +137,8 @@
                     </h1>
 
                     <p class="hero-description">
-                        Bienvenido al sitio del Seminario Diocesano de la
-                        Diócesis de Matamoros-Reynosa. Aquí podrás conocer
-                        nuestra historia, al equipo formador y la información
-                        de contacto del Seminario.
+                        Bienvenido al Seminario Diocesano de Matamoros-Reynosa.
+                        Conoce nuestra historia, al equipo formador y cómo contactarnos.
                     </p>
 
                     <div class="hero-buttons">
@@ -144,7 +147,7 @@
                         </a>
 
                         <a href="#informacion" class="button button-secondary">
-                            Información
+                            Contacto
                         </a>
                     </div>
                 </div>
@@ -153,14 +156,13 @@
 
                     <img
                         src="images/fray.png"
-                        alt="Imagen del Seminario Diocesano"
+                        alt="Estatua en el jardín del Seminario" width="768" height="481"
                     >
 
                 </div>
 
             </div>
         </section>
-
 
         <!-- ========================================
              SOBRE EL SEMINARIO
@@ -169,17 +171,14 @@
         <section class="about-section" id="seminario">
             <div class="container about-layout">
 
-            <div class="about-image">
-                <img
-                    src="images/seminario_altura.jpg"
-                    alt="Vista aérea del Seminario Diocesano San José"
-                >
-            </div>
+                <picture class="about-image">
+                    <source media="(max-width: 760px)" srcset="images/seminario_altura.jpg" width="2048" height="1536">
+                    <img src="images/fray.png" width="768" height="481" alt="Seminario Diocesano San José">
+                </picture>
 
                 <div class="about-text">
-                    <p class="section-label">Nuestro Seminario</p>
 
-                    <h2>Sobre el Seminario</h2>
+                    <h2>Nuestra historia</h2>
 
                     <div class="seminary-history" tabindex="0">
 
@@ -194,100 +193,105 @@
                             y el primer alumno en inscribirse fue Fabián Sánchez Ruiz.
                         </p>
 
-                        <p>
-                            El <strong>19 de marzo de 1961</strong>, el Seminario se
-                            trasladó a un nuevo edificio ubicado en la calle Sexta y
-                            Francisco González Villarreal. La bendición de las
-                            instalaciones estuvo a cargo del Cardenal José Garibi Rivera.
-                        </p>
+                        <button hidden type="button" class="history-toggle" aria-expanded="false"
+                                aria-controls="history-rest">
+                            Leer la historia completa
+                        </button>
+                        <div id="history-rest">
+                            <p>
+                                El <strong>19 de marzo de 1961</strong>, el Seminario se
+                                trasladó a un nuevo edificio ubicado en la calle Sexta y
+                                Francisco González Villarreal. La bendición de las
+                                instalaciones estuvo a cargo del Cardenal José Garibi Rivera.
+                            </p>
 
-                        <p>
-                            En 1968, Mons. Alcaráz fue trasladado a la Diócesis de
-                            San Luis Potosí. El 6 de enero de 1969,
-                            <strong>Mons. Sabás Magaña García</strong>, quien hasta
-                            entonces había sido Rector del Seminario, fue consagrado
-                            como segundo Obispo de Matamoros. El
-                            <strong>Pbro. Roberto Ramírez Hernández</strong> asumió
-                            entonces la Rectoría.
-                        </p>
+                            <p>
+                                En 1968, Mons. Alcaráz fue trasladado a la Diócesis de
+                                San Luis Potosí. El 6 de enero de 1969,
+                                <strong>Mons. Sabás Magaña García</strong>, quien hasta
+                                entonces había sido Rector del Seminario, fue consagrado
+                                como segundo Obispo de Matamoros. El
+                                <strong>Pbro. Roberto Ramírez Hernández</strong> asumió
+                                entonces la Rectoría.
+                            </p>
 
-                        <p>
-                            En 1973, el Seminario Mayor cerró temporalmente sus puertas
-                            y los seminaristas continuaron su formación en distintos
-                            seminarios de México y del extranjero, entre ellos Montezuma,
-                            Tula, Aguascalientes y Monterrey. Algunos también realizaron
-                            estudios en la Universidad Pontificia de México y en el
-                            Colegio Mexicano en Roma.
-                        </p>
+                            <p>
+                                En 1973, el Seminario Mayor cerró temporalmente sus puertas
+                                y los seminaristas continuaron su formación en distintos
+                                seminarios de México y del extranjero, entre ellos Montezuma,
+                                Tula, Aguascalientes y Monterrey. Algunos también realizaron
+                                estudios en la Universidad Pontificia de México y en el
+                                Colegio Mexicano en Roma.
+                            </p>
 
-                        <p>
-                            En 1987, después de 18 años de servicio como Rector,
-                            Mons. Roberto Ramírez Hernández dejó el cargo y fue sucedido
-                            por el <strong>Pbro. Pedro Contreras Hernández</strong>.
-                            Años más tarde, bajo el episcopado de
-                            <strong>Mons. Francisco Javier Chavolla Ramos</strong>,
-                            tercer Obispo de Matamoros, comenzó el proyecto para construir
-                            nuevas instalaciones fuera de la ciudad.
-                        </p>
+                            <p>
+                                En 1987, después de 18 años de servicio como Rector,
+                                Mons. Roberto Ramírez Hernández dejó el cargo y fue sucedido
+                                por el <strong>Pbro. Pedro Contreras Hernández</strong>.
+                                Años más tarde, bajo el episcopado de
+                                <strong>Mons. Francisco Javier Chavolla Ramos</strong>,
+                                tercer Obispo de Matamoros, comenzó el proyecto para construir
+                                nuevas instalaciones fuera de la ciudad.
+                            </p>
 
-                        <p>
-                            El <strong>8 de septiembre de 1995</strong> fueron bendecidas
-                            las nuevas instalaciones del Seminario Menor. En 1998, el
-                            Pbro. Pedro Contreras dejó la Rectoría y fue sucedido por el
-                            <strong>Pbro. Margarito Salazar Cárdenas</strong>. Un año
-                            después, el Seminario recibió la visita del Nuncio Apostólico
-                            en México, Mons. Justo Mullor García.
-                        </p>
+                            <p>
+                                El <strong>8 de septiembre de 1995</strong> fueron bendecidas
+                                las nuevas instalaciones del Seminario Menor. En 1998, el
+                                Pbro. Pedro Contreras dejó la Rectoría y fue sucedido por el
+                                <strong>Pbro. Margarito Salazar Cárdenas</strong>. Un año
+                                después, el Seminario recibió la visita del Nuncio Apostólico
+                                en México, Mons. Justo Mullor García.
+                            </p>
 
-                        <p>
-                            El <strong>8 de septiembre de 2001</strong> fue bendecido el
-                            actual edificio del Instituto de Teología, dedicado a
-                            Mons. Estanislao Alcaráz y Figueroa. En 2005 tomó posesión de
-                            la Diócesis <strong>Mons. Faustino Armendáriz Jiménez</strong>,
-                            y en agosto de 2007 el
-                            <strong>Pbro. Santiago Enríquez Rangel</strong> asumió la
-                            Rectoría del Seminario.
-                        </p>
+                            <p>
+                                El <strong>8 de septiembre de 2001</strong> fue bendecido el
+                                actual edificio del Instituto de Teología, dedicado a
+                                Mons. Estanislao Alcaráz y Figueroa. En 2005 tomó posesión de
+                                la Diócesis <strong>Mons. Faustino Armendáriz Jiménez</strong>,
+                                y en agosto de 2007 el
+                                <strong>Pbro. Santiago Enríquez Rangel</strong> asumió la
+                                Rectoría del Seminario.
+                            </p>
 
-                        <p>
-                            Entre 2008 y 2009 se celebró el
-                            <strong>Cincuentenario del Seminario</strong>. El 8 de
-                            septiembre de 2008 tuvo lugar la primera ordenación sacerdotal
-                            celebrada en las instalaciones del Instituto de Teología, en la
-                            que Bernabé Quezada recibió el orden sacerdotal. El 8 de
-                            septiembre de 2009 se celebró una Misa solemne de acción de
-                            gracias por los primeros 50 años de vida del Seminario.
-                        </p>
+                            <p>
+                                Entre 2008 y 2009 se celebró el
+                                <strong>Cincuentenario del Seminario</strong>. El 8 de
+                                septiembre de 2008 tuvo lugar la primera ordenación sacerdotal
+                                celebrada en las instalaciones del Instituto de Teología, en la
+                                que Bernabé Quezada recibió el orden sacerdotal. El 8 de
+                                septiembre de 2009 se celebró una Misa solemne de acción de
+                                gracias por los primeros 50 años de vida del Seminario.
+                            </p>
 
-                        <p>
-                            En 2011 tomó posesión como quinto Obispo de Matamoros
-                            <strong>Mons. Ruy Rendón Leal</strong>. Durante su episcopado,
-                            el 27 de marzo de 2013, se anunció la reapertura del
-                            <strong>Instituto de Filosofía</strong> y la construcción de
-                            instalaciones destinadas a esta etapa de formación.
-                        </p>
+                            <p>
+                                En 2011 tomó posesión como quinto Obispo de Matamoros
+                                <strong>Mons. Ruy Rendón Leal</strong>. Durante su episcopado,
+                                el 27 de marzo de 2013, se anunció la reapertura del
+                                <strong>Instituto de Filosofía</strong> y la construcción de
+                                instalaciones destinadas a esta etapa de formación.
+                            </p>
 
-                        <p>
-                            El <strong>12 de noviembre de 2016</strong> llegó a la
-                            Diócesis <strong>Mons. Eugenio Andrés Lira Rugarcía</strong>
-                            como sexto Obispo de Matamoros. Desde el inicio de su ministerio
-                            episcopal señaló la formación sacerdotal y la promoción de las
-                            vocaciones entre sus prioridades, reuniéndose con la comunidad
-                            del Seminario apenas dos días después de su llegada.
-                        </p>
+                            <p>
+                                El <strong>12 de noviembre de 2016</strong> llegó a la
+                                Diócesis <strong>Mons. Eugenio Andrés Lira Rugarcía</strong>
+                                como sexto Obispo de Matamoros. Desde el inicio de su ministerio
+                                episcopal señaló la formación sacerdotal y la promoción de las
+                                vocaciones entre sus prioridades, reuniéndose con la comunidad
+                                del Seminario apenas dos días después de su llegada.
+                            </p>
 
-                        <p>
-                            A lo largo de su historia, el Seminario ha acompañado la vida
-                            de la Diócesis formando generaciones de seminaristas y futuros
-                            sacerdotes al servicio de la Iglesia.
-                        </p>
+                            <p>
+                                A lo largo de su historia, el Seminario ha acompañado la vida
+                                de la Diócesis formando generaciones de seminaristas y futuros
+                                sacerdotes al servicio de la Iglesia.
+                            </p>
+                        </div>
 
                     </div>
                 </div>
 
             </div>
         </section>
-
 
         <!-- ========================================
              EQUIPO FORMADOR
@@ -296,25 +300,21 @@
         <section class="stages-section" id="formacion" aria-labelledby="formacion-titulo">
             <div class="container">
                 <div class="section-heading">
-                    <p class="section-label">Formación sacerdotal</p>
                     <h2 id="formacion-titulo">Nuestro camino formativo</h2>
-                    <p>La formación en el Seminario se organiza en tres etapas sucesivas, con un acompañamiento humano, espiritual, académico y pastoral.</p>
+                    <p>Tres etapas de formación humana, espiritual, académica y pastoral.</p>
                 </div>
                 <ol class="stages-grid">
                     <li class="stage-card">
-                        <span class="stage-number" aria-hidden="true">01</span>
                         <h3>Curso Introductorio</h3>
                         <p>Etapa propedéutica</p>
                         <strong>2 semestres</strong>
                     </li>
                     <li class="stage-card">
-                        <span class="stage-number" aria-hidden="true">02</span>
                         <h3>Filosofía</h3>
                         <p>Etapa discipular</p>
                         <strong>6 semestres</strong>
                     </li>
                     <li class="stage-card">
-                        <span class="stage-number" aria-hidden="true">03</span>
                         <h3>Teología</h3>
                         <p>Etapa configuradora</p>
                         <strong>8 semestres</strong>
@@ -327,14 +327,7 @@
             <div class="container">
 
                 <div class="section-heading">
-                    <p class="section-label"></p>
-
                     <h2>Equipo Formador</h2>
-
-                    <p>
-                        Sacerdotes responsables de acompañar la formación humana,
-                        espiritual, académica y pastoral de los seminaristas.
-                    </p>
                 </div>
 
                 <div class="formation-grid">
@@ -388,7 +381,6 @@
             </div>
         </section>
 
-
         <!-- ========================================
              INFORMACIÓN Y CONTACTO
              ======================================== -->
@@ -397,13 +389,7 @@
             <div class="container">
 
                 <div class="section-heading">
-                    <p class="section-label"></p>
-
                     <h2>Contacto</h2>
-
-                    <p>
-                        Información general del Seminario Diocesano San José.
-                    </p>
                 </div>
 
                 <div class="contact-grid">
@@ -447,7 +433,6 @@
                 <div class="community-section" aria-labelledby="comunidad-titulo">
                     <div class="community-heading">
                         <h3 id="comunidad-titulo">Mantente cerca del Seminario</h3>
-                        <p>Sigue nuestras actividades y conoce la vida de nuestra comunidad y de la Diócesis.</p>
                         <p class="community-note" id="comunidad-enlaces">Los enlaces se abren en una pestaña nueva.</p>
                     </div>
 
@@ -459,7 +444,6 @@
                                         <path d="M14 21v-8h3l.5-4H14V7c0-1.2.5-2 2-2h2V1.5a19 19 0 0 0-3-.3c-3 0-5 1.8-5 5V9H7v4h3v8" stroke-linecap="round" stroke-linejoin="round"/>
                                     </svg>
                                     <span class="community-link-title">Facebook</span>
-                                    <span class="community-link-description">Noticias y fotografías</span>
                                     <span class="community-link-arrow" aria-hidden="true">↗</span>
                                 </a>
                             </li>
@@ -471,7 +455,6 @@
                                         <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/>
                                     </svg>
                                     <span class="community-link-title">Instagram</span>
-                                    <span class="community-link-description">La vida del Seminario</span>
                                     <span class="community-link-arrow" aria-hidden="true">↗</span>
                                 </a>
                             </li>
@@ -482,7 +465,6 @@
                                         <path d="m8.5 7.5 1.5 3-1 1c.7 1.5 1.8 2.5 3.5 3.2l1-1.2 3 1.5c-.4 1.7-1.5 2-2.8 1.7-3.7-.9-6.5-3.6-7.2-7.1-.2-1 .4-1.9 2-2.1Z" stroke-linejoin="round"/>
                                     </svg>
                                     <span class="community-link-title">Canal de WhatsApp</span>
-                                    <span class="community-link-description">Recibe nuestras novedades</span>
                                     <span class="community-link-arrow" aria-hidden="true">↗</span>
                                 </a>
                             </li>
@@ -492,7 +474,6 @@
                                         <path d="M12 2v5M10 4h4M7 21V11l5-4 5 4v10M3 21v-7l4-3M21 21v-7l-4-3M2 21h20M10 21v-5a2 2 0 0 1 4 0v5" stroke-linecap="round" stroke-linejoin="round"/>
                                     </svg>
                                     <span class="community-link-title">Diócesis de Matamoros-Reynosa</span>
-                                    <span class="community-link-description">Visita nuestra Diócesis</span>
                                     <span class="community-link-arrow" aria-hidden="true">↗</span>
                                 </a>
                             </li>
@@ -502,7 +483,6 @@
             </div>
         </section>
 
-
         <!-- ========================================
              PORTAL ESCOLAR
              ======================================== -->
@@ -511,7 +491,6 @@
             <div class="container portal-content">
 
                 <div>
-                    <p class="portal-label">Control Escolar</p>
 
                     <h2>Portal del Seminario</h2>
 
@@ -531,7 +510,6 @@
         </section>
 
     </main>
-
 
     <!-- ========================================
          FOOTER
