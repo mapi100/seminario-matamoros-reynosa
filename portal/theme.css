@@ -49,7 +49,8 @@
     :root[data-theme-tone=dark] body .brand-small { color:#f3a7a7; }
     :root[data-theme-tone=dark] body :is(.header-account,.header-home,.header-course-name) { color:var(--theme-ink); border-color:var(--theme-line); }
     :root[data-theme-tone=dark] body :is(.icon-link,.menu-toggle,.header-avatar) { color:var(--theme-accent); background:var(--theme-raised); border-color:var(--theme-line); }
-    :root[data-theme-tone=dark] body :is(.dashboard-main,.login-main) { background:transparent; }
+    :root[data-theme-tone=dark] body .dashboard-main { background:transparent; }
+    :root[data-theme-tone=dark] body .login-main { background-color:transparent; }
     :root[data-theme-tone=dark] body :is(.workspace-nav,.learning-course-nav) { background:var(--theme-nav); color:var(--theme-ink); }
     :root[data-theme-tone=dark] body .learning-course-nav { box-shadow:0 0 0 100vmax var(--theme-nav); }
     :root[data-theme-tone=dark] body :is(.workspace-nav nav a,.learning-course-nav a) { color:var(--theme-ink); }

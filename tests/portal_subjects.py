@@ -108,8 +108,11 @@ async def fixture(browser, *, mobile=False, session=True, profile=None, rows=Non
         request=route.request
         path=urlparse(request.url).path
         query=parse_qs(urlparse(request.url).query)
-        state['requests'].append((request.method,request.url))
         headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'GET,POST,OPTIONS','Content-Type':'application/json','Access-Control-Expose-Headers':'Content-Range'}
+        if path in ('/rest/v1/rpc/portal_avatar_read','/rest/v1/rpc/portal_avatar_course'):
+            state.setdefault('avatar_reads',[]).append(path)
+            return await route.fulfill(status=200,headers=headers,body='[]')
+        state['requests'].append((request.method,request.url))
         if request.method=='OPTIONS': return await route.fulfill(status=204,headers=headers)
         try:
             if path=='/auth/v1/token':

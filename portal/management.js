@@ -4,7 +4,7 @@
     const section=$("managementSection"),list=$("managementList"),message=$("managementMessage"),dialog=$("managementDialog"),form=$("managementForm"),fields=$("managementFields"),formMessage=$("managementFormMessage"),save=$("managementSave");
     const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
     const labels={student:"Seminarista",professor:"Profesor",control_escolar:"Control Escolar"};
-    const config={people:["Personas","Administra seminaristas, sacerdotes y personal autorizado.","Invitar persona"],classes:["Clases","Una clase reúne una materia y un periodo académico.","Abrir clase"],enrollments:["Inscripciones","Inscribe seminaristas y conserva el historial de altas y bajas.","Inscribir seminarista"],assignments:["Profesores asignados","Asigna a cada profesor las clases que impartirá.","Asignar profesor"],events:["Actividad","Consulta tus avisos y el historial de cambios administrativos.",""]};
+    const config={people:["Personas","","Invitar persona"],classes:["Clases","Una clase reúne una materia y un periodo académico.","Abrir clase"],enrollments:["Inscripciones","","Inscribir seminarista"],assignments:["Profesores asignados","","Asignar profesor"],events:["Actividad","Consulta tus avisos y el historial de cambios administrativos.",""]};
     const actions={student_number_saved:"Matrícula actualizada",student_file_uploaded:"Archivo del expediente agregado",student_file_removed:"Archivo del expediente retirado",formation_removed:"Etapa y semestre retirados del periodo",class_group_saved:"Curso de la clase actualizado",formation_saved:"Etapa y semestre actualizados",student_record_saved:"Expediente personal actualizado",student_record_reviewed:"Expediente personal revisado",class_create:"Clase abierta",class_state:"Estado de clase actualizado",enroll:"Seminarista inscrito",assign:"Profesor asignado",enrollment_state:"Inscripción actualizada",assignment_state:"Asignación actualizada",person_update:"Persona actualizada",person_invited:"Invitación enviada",subject_update:"Materia editada",period_update:"Periodo editado",period_state:"Estado del periodo actualizado",subject_created:"Materia creada",period_created:"Periodo creado",kardex_issue:"Kardex emitido",kardex_student_save:"Expediente actualizado",kardex_academic_save:"Materias de kardex clasificadas",kardex_program_save:"Programa de kardex actualizado",kardex_curriculum_save:"Plan de estudios actualizado",kardex_institution_save:"Datos de plantel actualizados",class_delete:"Clase eliminada",subject_delete:"Materia eliminada",period_delete:"Periodo eliminado"};
     let active=false,resource,version=0,controller,recheck,offset=0,busy=false,modalVersion=0,modalController,modalAction,modalBusy=false,uncertain=false,onSaved,returnFocus,requestId;
     const filters=$("peopleRoleFilters"),filterButtons=[...filters.querySelectorAll("[data-person-role]")];
@@ -23,16 +23,24 @@
     function clear(){active=false;recheck=undefined;leave();$("managementSearch").value="";}
     function forbidden(error){if(error?.code!=="42501"&&![401,403].includes(error?.status))return false;const verify=recheck;clear();if(verify)void verify();return true;}
     function validRow(row,kind){if(!row||!uuid.test(row.id))return false;if(kind==="people")return text(row.full_name,160)&&Object.hasOwn(labels,row.role)&&typeof row.active==="boolean"&&Number.isInteger(row.management_revision)&&row.management_revision>=0&&(row.email===null||text(row.email,320));if(kind==="classes")return uuid.test(row.subject_id)&&uuid.test(row.period_id)&&text(row.code,40)&&text(row.subject_name,160)&&text(row.period_name,120)&&typeof row.active==="boolean"&&Number.isSafeInteger(row.students)&&row.students>=0&&Number.isSafeInteger(row.professors)&&row.professors>=0;if(kind==="events")return text(row.action,80)&&text(row.actor_name,160)&&text(row.created_at,80)&&Number.isFinite(Date.parse(row.created_at));return uuid.test(row.person_id)&&uuid.test(row.class_id)&&text(row.full_name,160)&&text(row.subject_name,160)&&text(row.period_name,120)&&typeof row.active==="boolean";}
-    function button(label,handler){const node=element("button",label,"back-link");node.type="button";node.addEventListener("click",handler);return node;}
+    function button(label,handler,accessibleName){
+        const node=element("button",label,"back-link");
+        node.type="button";
+        if(accessibleName)node.setAttribute("aria-label",accessibleName);
+        node.addEventListener("click",handler);
+        return node;
+    }
     function item(row,kind){
         const node=element("li",undefined,"management-row"),info=element("div"),buttons=element("div",undefined,"row-actions");
-        if(kind==="people"){info.append(element("h3",row.full_name),element("p",labels[row.role]+" · "+(row.email||"Sin correo")));buttons.append(button("Editar persona",()=>openModal("person_update",row)));
+        if(kind==="people"){info.append(element("h3",row.full_name),element("p",labels[row.role]+" · "+(row.email||"Sin correo")));buttons.append(button("Editar",()=>openModal("person_update",row),"Editar persona"));
             if(row.role==="student" && row.active && window.PortalBulletins) buttons.append(button("Permisos del boletín",()=>window.PortalBulletins.permissions(row)));
-            if(row.role==="student")buttons.append(button("Expediente personal",()=>window.PortalPersonalRecord?.requestStudent(row.id)),button("Ver kardex",()=>window.PortalKardex?.requestStudent(row.id)));}
+            if(row.role==="student")buttons.append(button("Expediente",()=>window.PortalPersonalRecord?.requestStudent(row.id),"Expediente personal"),button("Ver kardex",()=>window.PortalKardex?.requestStudent(row.id)));}
         else if(kind==="classes"){const courseLabel=element("p");window.PortalCourseGroups?.bind(courseLabel,row.code,row.period_name);info.append(courseLabel,element("h3",row.subject_name),element("p",row.period_name),element("p",row.students+" seminaristas · "+row.professors+" profesores"));buttons.append(button("Curso / semestre",()=>window.PortalCourseGroups?.edit(row.id,()=>void load())));if(row.active){buttons.append(button("Entrar al curso",()=>{location.hash="curso/"+row.id+"/inicio";}),button("Inscribir",()=>openModal("enroll",row)),button("Asignar profesor",()=>openModal("assign",row)));}buttons.append(button(row.active?"Desactivar clase":"Reactivar clase",()=>openModal("class_state",row)),button("Eliminar clase",()=>window.PortalDeletion?.open("class",row.id,()=>void load())));}
         else if(kind==="events"){info.append(element("h3",actions[row.action]||"Cambio de administración"),element("p",row.actor_name+" · "+dateFormat.format(new Date(row.created_at))));}
-        else{info.append(element("h3",row.full_name),element("p",row.subject_name+" · "+row.period_name));if(kind==="enrollments")info.append(element("p",typeof row.published_score==="number"&&Number.isFinite(row.published_score)&&row.published_score>=0&&row.published_score<=100?"Calificación publicada: "+window.PortalGradeScale.format(row.published_score)+" / 10":"Sin calificación publicada"));buttons.append(button(row.active?"Dar de baja":"Reactivar",()=>openModal(kind==="enrollments"?"enrollment_state":"assignment_state",row)));}
+        else{info.append(element("h3",row.full_name),element("p",row.subject_name+" · "+row.period_name));if(kind==="enrollments")info.append(element("p",typeof row.published_score==="number"&&Number.isFinite(row.published_score)&&row.published_score>=0&&row.published_score<=100?"Final publicada: "+window.PortalGradeScale.format(row.published_score)+" / 10":"Final pendiente"));buttons.append(button(row.active?"Dar de baja":"Reactivar",()=>openModal(kind==="enrollments"?"enrollment_state":"assignment_state",row)));}
         if(kind!=="events")info.append(element("span",row.active?"Activo":"Inactivo","status-pill"+(row.active?"":" inactive")));
+        if(kind==="people") window.PortalAvatars?.bind(info.firstElementChild,row.id,"person",true);
+        if(kind==="enrollments") window.PortalAvatars?.bind(info.firstElementChild,row.person_id);
         node.append(info,buttons);return node;
     }
     async function read(kind,search="",from=0,limit=30,signal,role="") {
@@ -56,7 +64,7 @@
     function professorGroups(rows){
         const groups=new Map();for(const row of rows){if(!groups.has(row.person_id))groups.set(row.person_id,{name:row.full_name,rows:[]});groups.get(row.person_id).rows.push(row);}
         const nodes=[];for(const [id,group] of [...groups].sort((a,b)=>a[1].name.localeCompare(b[1].name,"es")||a[0].localeCompare(b[0]))){
-            const li=element("li",undefined,"management-professor"),details=element("details"),summary=element("summary"),name=element("h3",group.name),count=element("span",group.rows.length+(group.rows.length===1?" clase":" clases"));summary.append(name,count);details.append(summary);
+            const li=element("li",undefined,"management-professor"),details=element("details"),summary=element("summary"),name=element("h3",group.name),count=element("span",group.rows.length+(group.rows.length===1?" clase":" clases"));window.PortalAvatars?.bind(name,id);summary.append(name,count);details.append(summary);
             const body=element("div",undefined,"management-professor-body");body.append(button("Asignar otra clase",()=>openModal("assign",{person_id:id,full_name:group.name})));
             const periods=new Map();for(const row of group.rows){if(!periods.has(row.period_name))periods.set(row.period_name,[]);periods.get(row.period_name).push(row);}
             for(const [period,classes] of periods){const section=element("section"),list=element("ul");section.append(element("h4",period));for(const row of classes){const item=element("li",undefined,"management-professor-class"),info=element("div");info.append(element("strong",row.subject_name),element("span",row.active?"Activa":"Inactiva","status-pill"+(row.active?"":" inactive")));const actions=element("div",undefined,"row-actions");actions.append(button(row.active?"Dar de baja":"Reactivar",()=>openModal("assignment_state",row)));if(row.active){const enter=element("a","Entrar al curso","back-link");enter.href="#curso/"+row.class_id+"/inicio";actions.append(enter);}item.append(info,actions);list.append(item);}section.append(list);body.append(section);}details.append(body);li.append(details);nodes.push(li);
@@ -77,7 +85,7 @@
                 const grouped=professorGroups(rows);
                 list.replaceChildren(...grouped.nodes);offset=rows.length;$("managementMore").hidden=true;
                 note(rows.length?grouped.count+(grouped.count===1?" profesor":" profesores")+" · "+rows.length+(rows.length===1?" asignación":" asignaciones")+
-                    (search?(rows.length===1?" que coincide con la búsqueda.":" que coinciden con la búsqueda."):"."):
+                    (search?(rows.length===1?" que coincide con la búsqueda.":" que coinciden con la búsqueda."):""):
                     "No hay profesores asignados que coincidan. Usa Asignar profesor para agregar una clase.");
                 return;
             }
@@ -87,7 +95,9 @@
             list.append(...data.items.map(row=>item(row,kind)));
             offset+=data.items.length;$("managementMore").hidden=!data.has_more;
             if(kind==="people"){
-                note(offset?offset+(offset===1?" persona mostrada.":" personas mostradas."):"No hay personas que coincidan con este filtro y búsqueda.");
+                note(offset?offset+(offset===1?" persona":" personas"):"No hay personas que coincidan con este filtro y búsqueda.");
+            }else if(kind==="enrollments" && offset){
+                note(offset+(offset===1?" inscripción":" inscripciones"));
             }else if(kind==="events"&&!offset){
                 note("El historial aparecerá cuando Control Escolar realice cambios.");
             }else{
@@ -113,10 +123,12 @@
         $("managementCreate").textContent=config[kind][2];
         $("managementCreate").hidden=events;
         $("managementCreate").disabled=people&&window.PORTAL_SUPABASE_CONFIG?.features?.invitations===false;
-        if($("managementCreate").disabled)$("managementDescription").textContent+=" El envío de invitaciones está pendiente de activación; puedes administrar las cuentas existentes.";
+        if($("managementCreate").disabled)$("managementDescription").textContent="Envío de invitaciones pendiente de activación. Puedes administrar las cuentas existentes.";
         filters.hidden=!people;
         $("managementSearchForm").hidden=events;
-        $("managementSearchForm").querySelector("label").textContent=people?"Buscar personas":"Buscar en esta sección";
+        $("managementSearchForm").querySelector("label").textContent=({
+            people:"Buscar personas", assignments:"Buscar profesor", enrollments:"Buscar inscripción"
+        })[kind] || "Buscar en esta sección";
         $("managementSearch").placeholder=people?"Nombre o correo":"Nombre, materia o periodo";
         $("managementSearch").value="";
         if(events)window.PortalActivityNotices?.open();

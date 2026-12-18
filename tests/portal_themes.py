@@ -46,8 +46,8 @@ async def main():
                 await expect(page.locator('#portalThemeOptions small:visible')).to_have_count(0)
                 await page.keyboard.press('Escape')
                 await expect(page.locator('#logoutButton')).to_have_accessible_name('Cerrar sesión')
-                assert await page.locator('#logoutButton svg').is_visible() == (mobile and role in ('student','professor'))
-                assert await page.locator('#workspaceWelcome').is_visible() == (role=='control_escolar')
+                assert await page.locator('#logoutButton svg').is_visible() == mobile
+                await expect(page.locator('#workspaceWelcome')).to_be_hidden()
                 if role=='student':
                     await expect(page.locator('#learningSidebar #formationOwn')).to_be_visible()
                     courses=await page.locator('#subjectsSection').bounding_box()
@@ -56,6 +56,9 @@ async def main():
                         assert history['y'] >= courses['y'] + courses['height']
                     else:
                         assert history['x'] >= courses['x'] + courses['width']
+                elif role=='control_escolar':
+                    await expect(page.locator('#workspaceUserName')).to_have_text('Control Escolar')
+                    await expect(page.locator('#welcomeTitle')).to_have_text('Bienvenido, Control Escolar')
                 else:
                     await expect(page.locator('#workspaceUserName')).to_have_text(state['profile']['full_name'])
                 for mode in ['dark','oled','light']:
@@ -82,6 +85,16 @@ async def main():
         await page.goto(h.BASE+'/portal/activar.html');await expect(page.locator('html')).to_have_attribute('data-theme','oled')
         await expect(page.locator('#portalThemeButton')).to_be_visible();await choose(page,'light')
         await done(c,state,'Preferencia persistente entre recargas, pestañas, salida y activación',data)
+
+        for width,height in [(1440,800),(390,844)]:
+            c,page,state=await h.fixture(browser,session=False,start='index.html?estado=sesion_cerrada',mobile=width<700)
+            await page.set_viewport_size({'width':width,'height':height})
+            for mode in ['light','dark','oled']:
+                await choose(page,mode)
+                background=await page.locator('.login-main').evaluate('e=>getComputedStyle(e).backgroundImage')
+                assert 'seminario_altura.jpg' in background,(width,mode,background)
+                await page.screenshot(path=str(h.ARTIFACTS/f'campus-{width}-{mode}.png'),full_page=True,animations='disabled')
+            await done(c,state,f'Foto del seminario en los tres temas a {width} px')
 
         c,page,state=await h.fixture(browser,session=False,start='index.html')
         await page.evaluate('(key)=>localStorage.setItem(key,"<invalid>")',KEY);await page.reload()

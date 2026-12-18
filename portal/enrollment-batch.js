@@ -82,6 +82,7 @@
             check.type = "checkbox"; check.value = row.id; check.checked = selected.has(row.id) || row.status === "enrolled";
             check.disabled = loading || saving || uncertain || row.status === "enrolled";
             const info = node("span"); info.append(node("strong", row.full_name));
+            window.PortalAvatars?.bind(info.firstElementChild,row.id);
             if (row.email) info.append(node("small", row.email));
             const state = node("small", row.status === "enrolled" ? "Ya inscrito" : row.status === "inactive" ? "Se reactivará su inscripción" : "Disponible", "batch-enrollment-state");
             label.append(check, info, state); li.append(label); list.append(li);
