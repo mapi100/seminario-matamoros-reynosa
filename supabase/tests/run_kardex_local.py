@@ -15,7 +15,7 @@ def save(action,data,who=h.C):return json.loads(h.sql(query(action,data,who)).st
 def issue_query(token,kind='partial',req=None,who=h.C,program=None,notes=''):
     req=req or str(uuid.uuid4());return h.actor(who,'select public.portal_kardex_issue('+','.join(map(h.quote,[h.A,program,kind,token,req,notes]))+')',commit=True)
 
-def bootstrap():
+def bootstrap(*,before=None):
     h.run('docker','run','--rm','-d','--name',h.NAME,'--network','none','-e','POSTGRES_HOST_AUTH_METHOD=trust','postgres:17-bookworm')
     for _ in range(100):
         logs=h.run('docker','logs',h.NAME,check=False)
@@ -23,7 +23,9 @@ def bootstrap():
         time.sleep(.2)
     else:raise AssertionError('Postgres did not start')
     h.sql(h.AUTH);h.sql(h.STORAGE)
-    for p in sorted((h.ROOT/'supabase/migrations').glob('*.sql')):h.sql(p.read_text())
+    for p in sorted((h.ROOT/'supabase/migrations').glob('*.sql')):
+        if before and p.name>=before:break
+        h.sql(p.read_text())
     for who,name,role,active in [(h.A,'Seminarista Alfa','student',True),(h.B,'Seminarista Beta','student',False),(h.P,'Profesor','professor',True),(h.C,'Control Escolar','control_escolar',True),(h.IC,'Control inactivo','control_escolar',False),(h.N,'Sin perfil',None,True)]:
         h.sql(f"insert into auth.users values('{who}','{who}@example.invalid')")
         if role:h.sql(f"insert into public.profiles(id,full_name,role,active) values('{who}',{h.quote(name)},'{role}',{str(active).lower()})")
