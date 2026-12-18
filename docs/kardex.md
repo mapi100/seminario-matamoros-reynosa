@@ -11,47 +11,42 @@ asignado a una clase conserva sus funciones docentes, pero esa asignación por s
 sola no da acceso al kardex. La restricción se comprueba en PostgreSQL, incluso
 si alguien intenta invocar las funciones sin pasar por la pantalla.
 
-## Instalar esta actualización
+## Acceso y firmas
 
-1. Copia el contenido del paquete sobre la raíz de
-   `seminario-matamoros-reynosa`, combinando las carpetas y reemplazando los
-   archivos del mismo nombre. No dejes el paquete dentro de otra carpeta del
-   proyecto. Conserva los demás archivos del sitio.
-2. En el **SQL Editor** del proyecto Supabase del Seminario, abre y ejecuta
-   **una sola vez** todo el archivo
-   `supabase/migrations/20261022020000_kardex.sql`.
-   Esta migración va después de
-   `20261022010000_course_content_files.sql`, correspondiente a la actualización
-   anterior de archivos y colores. No vuelvas a ejecutar las migraciones antiguas.
-3. Publica los archivos en GitHub desde la raíz del proyecto:
+Entra con una cuenta de Control Escolar y abre **Boletas y kardex → Por seminarista**.
+En **Personas** también puedes elegir **Ver kardex** en la ficha de un seminarista.
 
-   ```powershell
-   git add README.md portal docs supabase tests
-   git commit -m "Agregar kardex de Control Escolar"
-   git push origin main
-   ```
+En **Datos del plantel**, los nombres de las firmas del kardex se configuran por
+separado del Prefecto de Estudios de las boletas. Al cambiar **Tipo de kardex**,
+revisa las firmas en la vista previa antes de emitir.
 
-4. Espera a que termine GitHub Pages, recarga el portal con `Ctrl + F5` e inicia
-   sesión con una cuenta de Control Escolar. Aparecerá **Kardex** en la barra
-   superior y **Kardex e historial** en el inicio. En **Personas**, cada alumno
-   tiene un acceso **Ver kardex**.
+| Tipo de kardex | Firma izquierda | Firma derecha |
+| --- | --- | --- |
+| Parcial | Prefecto de Estudios | Rector |
+| Final | Secretario General | Rector |
 
-Subir los archivos a GitHub no instala el SQL en Supabase. Esta actualización
-no publica notas ni cambia las calificaciones, inscripciones o roles existentes.
-No requiere un servicio nuevo para generar PDF o CSV.
+La [actualización de firmas](../supabase/migrations/20261218000000_kardex_signatures.sql)
+establece inicialmente al Pbro. Martín Nicolás Hinojosa Torres en ambos cargos
+de la izquierda. Las reimpresiones conservan los nombres y cargos de la emisión
+original, incluso cuando aparece Control Escolar.
+
+Si faltan los campos de firmas, comprueba la versión del portal y las migraciones
+instaladas en Supabase. La [instalación inicial del kardex](../supabase/migrations/20261022020000_kardex.sql)
+y la actualización de firmas son pasos distintos. Publicar en GitHub no ejecuta
+SQL. Consulta la [guía de Supabase](../supabase/README.md) antes de aplicar
+una migración pendiente.
 
 ## Preparación inicial, desde el portal
 
-En **Kardex → Datos del plantel**, registra el nombre institucional, sede,
+En **Boletas y kardex → Datos del plantel**, registra el nombre institucional, sede,
 domicilio, lugar de emisión y los responsables de las firmas. La CCT se llena
 únicamente si corresponde y se conoce.
 
 En **Programas y planes → Nuevo programa**, registra el programa y la versión
-de su plan. Elige la mínima aprobatoria, escala del documento y forma de
-calcular el promedio. La mínima aprobatoria se captura en la escala original
-de 0 a 100: **70 equivale a 7** en un documento de 0 a 10. Puedes dejar el
-criterio pendiente mientras consultas esa información; el sistema no lo inventa.
-El número, autoridad y fecha de RVOE se registran por programa, si existen.
+de su plan. La escala institucional es de 0 a 10, con un decimal y mínima
+aprobatoria de 7.0. Define cómo tratar las materias repetidas y si el promedio
+se pondera por créditos. Registra los datos del RVOE solo cuando correspondan
+al programa y estén confirmados.
 
 En **Materias y créditos**, marca las materias que integran ese plan y registra
 sus créditos, horas y semestre o etapa. Se incluyen también las materias
@@ -64,7 +59,7 @@ para conservar la referencia del anterior.
 
 1. **Buscar:** escribe su nombre, matrícula o CURP y pulsa **Ver historial**.
    También aparecen alumnos inactivos para consultar sus antecedentes.
-2. **Revisar:** completa **Datos del alumno**, especialmente la matrícula.
+2. **Revisar:** completa **Datos del seminarista**, especialmente la matrícula.
    En **Clasificar materias**, asigna a cada inscripción su programa y el tipo
    de evaluación: ordinaria, extraordinaria, equivalencia o revalidación.
    Los botones **Aplicar a filas sin…** agilizan las asignaciones de la página.
@@ -96,7 +91,8 @@ conozcan no se rellenan con información ficticia.
   dadas de baja. Una inscripción sin nota se distingue como pendiente o baja.
 - Una nota pendiente no se convierte en cero. Un cero publicado sí se incluye.
 - El historial general muestra todas las inscripciones y calcula un promedio
-  aritmético de sus finales publicadas, en escala de 0 a 100.
+  aritmético de sus finales publicadas. La [escala de presentación](boletas-semestrales.md)
+  se distingue de la escala interna de 0 a 100.
 - Por programa puedes contar todas las notas, la última publicada o la mejor
   de cada materia. Todas las tentativas siguen visibles; un asterisco señala las
   que no participan en el promedio elegido. "Última" se determina por las fechas
@@ -141,11 +137,13 @@ proyecto de producción:
 
 ```bash
 python3 supabase/tests/run_kardex_local.py
+python3 supabase/tests/run_kardex_signatures_local.py
 python3 tests/portal_kardex.py
 ```
 
-La primera ejecuta todas las migraciones en un PostgreSQL desechable con Docker.
-La segunda necesita Chromium, Playwright y `pdftotext`; comprueba los flujos de
+Las dos primeras usan PostgreSQL desechable con Docker. La segunda comprueba
+las firmas y la conservación de las copias emitidas, las notas y los borradores.
+La tercera necesita Chromium, Playwright y `pdftotext`. Comprueba los flujos de
 pantalla, permisos, reintentos, exportación y un PDF de 120 materias en varias
 páginas. Usa `PORTAL_TEST_ARTIFACTS=/tmp/kardex-pruebas` para conservar capturas
 y el PDF de muestra. No es necesario ejecutar estas pruebas para instalar.

@@ -1,89 +1,44 @@
-# Portadas automáticas de los cursos
+# Portadas de los cursos
 
-Cada subida a `main` ejecuta el flujo **Publicar página y actualizar portadas**.
-El flujo revisa los archivos de `images/`, genera el catálogo y publica el sitio
-completo en GitHub Pages. Las fotografías nuevas pasan a estar disponibles para
-las clases sin editar una lista de nombres.
+GitHub Pages publica la raíz de `main`. El portal elige automáticamente una portada de las que figuran en el [catálogo](../portal/course-images.js). **Subir una foto a GitHub por sí solo no la incorpora al catálogo.** El repositorio no tiene un flujo de GitHub Actions que lo regenere al publicar.
 
-## Activación inicial, una sola vez
+## Agregar, renombrar o quitar una foto
 
-1. Copia el paquete en la raíz del repositorio, conservando todas las carpetas,
-   **incluida `.github`**. No coloques `.github` dentro de `portal`.
-2. En GitHub → repositorio → **Settings → Pages → Build and deployment**, cambia
-   **Source** de *Deploy from a branch* a **GitHub Actions**. Esta selección es
-   necesaria para ejecutar la preparación automática del catálogo.
-3. Publica los archivos con un commit a `main`:
+1. Trabaja en una copia local del repositorio. Agrega la foto pública a [images/](../images/) o a una subcarpeta. Antes de quitar o renombrar una foto, comprueba si se usa también en la portada pública, el acceso al portal u otra pantalla.
+2. Desde la raíz del repositorio, con un entorno virtual de Python activo, instala las dependencias del generador si aún no las tienes. Regenera el catálogo y revisa los cambios.
 
-   ```powershell
-   git add .
-   git commit -m "Automatizar portadas y publicacion del seminario"
-   git push origin main
+   ```sh
+   python -m pip install -r scripts/requirements-images.txt
+   python scripts/generate_course_images.py
+   git diff -- portal/course-images.js
+   git status --short
    ```
 
-4. En la pestaña **Actions**, espera a que **Publicar página y actualizar
-   portadas** termine correctamente. Después recarga el portal con Ctrl+F5.
-   Si cambiaste Source después de subir el commit, abre ese flujo y pulsa
-   **Run workflow → main → Run workflow** para iniciarlo de nuevo.
+3. Revisa la lista de imágenes omitidas. Si cambió el catálogo, actualiza el valor de `?v=` en la referencia a `course-images.js` de [portal/panel.html](../portal/panel.html) para que los navegadores soliciten la nueva versión.
+4. Incluye las imágenes y los archivos modificados en la misma actualización. Después de integrarla en `main`, espera a que GitHub Pages termine de publicar y comprueba el portal.
 
-El sitio conserva `seminariomr.org`, su `CNAME`, los favicons y todos los archivos
-del portal, incluidas las ponderaciones. No requiere SQL ni cambios de DNS.
-La publicación utiliza las acciones oficiales de GitHub Pages y no hace commits
-automáticos de vuelta al repositorio.
+Si solo quieres revisar qué fotos entrarían en el catálogo, usa la opción `--output` con una ruta de prueba fuera del repositorio. El [generador](../scripts/generate_course_images.py) escribe el catálogo y conserva los originales.
 
-## Agregar fotos de ahora en adelante
+## Qué imágenes se incluyen
 
-Sube los archivos a **`images/`**, o a una subcarpeta dentro de ella, y confirma
-los cambios en `main`. Espera a que termine el flujo de Actions y recarga el
-portal. También sirve agregarlas desde la página de GitHub con **Add file →
-Upload files**, confirmando el commit en `main`.
+- Se admiten JPG, JPEG, PNG, WebP, AVIF y GIF que pueda leer la instalación de Pillow. El lado más corto debe medir al menos 64 píxeles.
+- Se excluyen archivos ocultos, enlaces simbólicos, imágenes dañadas, transparentes por completo o de un solo color.
+- Se reservan los prefijos `escudo`, `logo`, `favicon` y `apple-touch-icon`, y las carpetas `logos`, `escudos`, `icons`, `iconos` y `favicons`.
+- Los nombres pueden incluir espacios y acentos. El generador codifica la ruta y admite ajustes de encuadre mediante `FOCAL_POINTS`.
 
-Formatos: **JPG, JPEG, PNG, WebP, AVIF y GIF**. Se admiten nombres con espacios,
-acentos y mayúsculas; sus rutas se codifican automáticamente. Al quitar o
-renombrar fotos, el siguiente despliegue también actualiza el catálogo.
+## Cómo se elige la portada
 
-Se omiten los nombres que empiezan con `escudo`, `logo`, `favicon` o
-`apple-touch-icon`, las carpetas de logos/iconos, archivos ocultos, imágenes
-dañadas, vacías o demasiado pequeñas. Así los símbolos de la cabecera no se
-convierten en portadas. El PNG `jesus_y_maria_2.png` actual se omite porque es
-completamente transparente. Los originales no se modifican.
+El [selector de portadas](../portal/course-colors.js) usa el código de la materia y el periodo. La misma clase mantiene su imagen al recargar la página. Varias clases pueden compartir una foto. Al incorporar una foto, solo cambian las clases que la seleccionan. Es posible que ninguna la elija de inmediato.
 
-## Reparto y presentación
+Las imágenes se recortan para ocupar el espacio disponible sin deformarse. El color de la clase sirve de respaldo.
 
-La portada se elige mediante un sorteo reproducible usando el código de materia
-y el periodo. Una clase tiene la misma imagen en sus tarjetas, encabezado y
-unidades, y para alumno, profesor y Control Escolar. No se vuelve a sortear en
-cada recarga.
+## Comprobaciones locales
 
-Cuando entra una foto nueva, algunas clases pueden adoptarla; las demás conservan
-su selección. La imagen nueva queda disponible, aunque no necesariamente será
-elegida si existen más fotografías que clases. Se permiten portadas repetidas.
-
-Las tarjetas, encabezados y unidades conservan las dimensiones y el diseño
-adaptable que tenían los colores. Las fotos se ajustan con `cover`, con recorte
-en lugar de deformación. El encabezado oscurece la foto para facilitar la lectura;
-el encabezado compacto del libro del profesor conserva su presentación actual.
-Si una foto no carga, permanece el color de respaldo.
-
-## Archivos y pruebas
-
-- `.github/workflows/publicar-pagina.yml`: preparación y despliegue automáticos.
-- `scripts/generate_course_images.py`: descubre y valida las fotos.
-- `scripts/build_static_site.py`: prepara el sitio y actualiza la versión del
-  catálogo para evitar que se siga cargando una copia anterior desde caché.
-- `portal/course-images.js`: copia inicial del catálogo para uso local. En cada
-  publicación se regenera dentro del sitio desplegado; no hace falta editarla.
-- `portal/course-colors.js`: reparto por clase y color de respaldo.
-
-Los puntos focales opcionales de algunas fotos conocidas están en el generador;
-no son una lista de admisión. Cualquier foto nueva válida entra automáticamente.
+Desde la raíz del repositorio, con Python y Node.js disponibles, ejecuta las pruebas del generador y del reparto de imágenes.
 
 ```sh
-python -m pip install -r scripts/requirements-images.txt
 python -m unittest discover -s tests -p 'test_course_images.py'
 node tests/course_images.mjs
-python scripts/build_static_site.py --output /tmp/seminario-sitio-nuevo
-python tests/portal_content_files.py
 ```
 
-La carpeta de salida debe ser nueva. El generador y el despliegue no usan
-credenciales de Supabase. Las pruebas del portal usan Chromium y API simulada.
+El [script de preparación del sitio](../scripts/build_static_site.py) genera una copia local con un catálogo nuevo. GitHub Pages no lo ejecuta con la configuración actual. Esa copia omite la carpeta `fonts/` de la portada pública, por lo que no es una réplica completa del sitio publicado.
