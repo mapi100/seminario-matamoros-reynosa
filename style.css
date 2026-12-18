@@ -94,7 +94,11 @@ h1 { font-size: clamp(40px, 4.2vw, 54px); line-height: 1.06; letter-spacing: -1.
 @media (min-width: 761px) {
     .hero {
         background: linear-gradient(90deg, #041b39e8, #04244c99 46%, #00102a0d 90%),
-                    url(images/seminario_altura.jpg) center 58% / cover;
+                    url(images/seminario_altura.jpg) center max(58%, -23vw) / cover;
+        /* Limitar el recorte superior para mantener visible la cúpula en pantallas anchas. */
+        min-height: 30vw;
+        display: grid;
+        align-items: center;
         background-color: var(--blue);
         padding: 104px 0;
         color: white;
