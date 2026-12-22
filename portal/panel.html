@@ -46,6 +46,7 @@
     <link rel="stylesheet" href="student-profile.css?v=20261217-perfil-1" media="screen">
     <link rel="stylesheet" href="avatars.css?v=1" media="screen">
     <link rel="stylesheet" href="control-visual.css?v=20261218-1" media="screen">
+    <link rel="stylesheet" href="archive.css?v=1">
 </head>
 <body class="dashboard-page" data-view="inicio">
     <a class="skip-link" href="#panelMain">Saltar al contenido</a>
@@ -93,6 +94,7 @@
             <a href="#kardex" data-route="kardex" data-roles="control_escolar">Boletas y kardex</a>
             <a href="#etapas" data-route="etapas" data-roles="control_escolar">Etapas y semestres</a>
             <a href="#expedientes" data-route="expedientes" data-roles="control_escolar">Expedientes</a>
+            <a href="#respaldos" data-route="respaldos" data-roles="control_escolar">Archivo y respaldos</a>
             <a href="#actividad" data-route="actividad" data-roles="control_escolar">Actividad</a>
             <a href="#mi-perfil" data-route="mi-perfil">Mi perfil</a>
         </nav>
@@ -152,6 +154,7 @@
                 <p id="deletionNoticeText" role="status" aria-live="polite"></p>
                 <button id="deletionCleanupRetry" class="back-link" type="button" hidden>Reintentar limpieza de archivos</button>
             </aside>
+            <section id="archive" data-screen="respaldos" hidden aria-label="Archivo y respaldos"></section>
             <section id="workspaceHero" data-screen="inicio" class="dashboard-card dashboard-welcome" aria-labelledby="welcomeTitle">
                 <p class="welcome-eyebrow">CAMPUS DEL SEMINARIO</p>
                 <h2 id="welcomeTitle">Bienvenido al Portal Escolar</h2>
@@ -634,7 +637,7 @@
     <script src="formation-groups.js?v=20261127-seminaristas-1" defer></script>
     <script src="formation.js?v=20261217-perfil-1" defer></script>
     <script src="report-period.js?v=20261125-periodo-1" defer></script>
-    <script src="report-pdf.js?v=20261130-extra-1" defer></script>
+    <script src="report-pdf.js?v=archivo-1" defer></script>
     <script src="report-batch.js?v=20261127-seminaristas-1" defer></script>
     <script src="school-finals.js?v=20261219-avatar-1" defer></script>
     <script src="report-cards.js?v=20261130-extra-1" defer></script>
@@ -653,7 +656,10 @@
     <script src="category-grades.js?v=20261130-extra-1" defer></script>
     <script src="weighted-grades.js?v=20261219-avatar-1" defer></script>
     <script src="learning.js?v=20261218-control-1" defer></script>
-    <script src="workspace.js?v=20261218-control-1" defer></script>
+    <script src="archive-zip.js?v=1" defer></script>
+    <script src="archive-files.js?v=1" defer></script>
+    <script src="archive.js?v=1" defer></script>
+    <script src="workspace.js?v=archivo-1" defer></script>
     <script src="panel.js?v=acceso-2" defer></script>
 </body>
 </html>

@@ -10,7 +10,7 @@
         inicio: "Inicio", boletin: "Boletín", "mis-materias": "Mis cursos", "materias-asignadas": "Mis cursos",
         personas: "Personas", clases: "Clases", inscripciones: "Inscripciones",
         profesores: "Profesores", "catalogos-academicos": "Materias y periodos",
-        kardex: "Kardex", etapas: "Etapas y semestres", expedientes: "Expedientes", actividad: "Actividad", "mi-perfil": "Mi perfil", curso: "Curso"
+        respaldos: "Archivo y respaldos", kardex: "Kardex", etapas: "Etapas y semestres", expedientes: "Expedientes", actividad: "Actividad", "mi-perfil": "Mi perfil", curso: "Curso"
     };
     const adminRoutes = {
         personas: "people", inscripciones: "enrollments",
@@ -43,6 +43,7 @@
     }
 
     function clear() {
+        window.PortalArchive?.clear();
         window.PortalAvatars?.clear();
         window.PortalBulletins?.clear();
         profile = undefined;
@@ -119,6 +120,8 @@
         else window.PortalKardex?.leave();
         if (route === "etapas") window.PortalFormation?.openRoute();
         else window.PortalFormation?.leave();
+        if (route === "respaldos" && profile.role === "control_escolar") window.PortalArchive?.open(profile.id);
+        else window.PortalArchive?.clear();
         window.PortalPersonalRecord?.navigate(route);
         if (route === "catalogos-academicos") window.PortalCourseOrganizer?.openRoute();
         else window.PortalCourseOrganizer?.leave();

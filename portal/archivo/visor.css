@@ -1,0 +1,19 @@
+*{box-sizing:border-box}body{margin:0;background:#f5f7fa;color:#1c314b;font:16px/1.5 Arial,sans-serif}
+.top{background:#fff;border-top:4px solid #b52a23;border-bottom:1px solid #dce3eb}
+.top>div,main{width:92%;max-width:1060px;margin:auto}
+.top>div,summary,nav{display:flex;align-items:center;gap:14px}
+.top>div{padding:16px 0;font:bold 20px Georgia,serif;color:#14345d}
+.top small{display:block;font:12px Arial;color:#991d23;margin-bottom:4px}
+img{width:48px}em,summary span{background:#dff4ec;color:#13624b;border-radius:24px;padding:7px 12px;font:bold 13px Arial;margin-left:auto}
+header{margin-top:28px;background:linear-gradient(95deg,#0a2749fa,#0c3359c7 40%,#0a27493d),url(campus.jpg) center 48%/cover;color:white;padding:32px;border-radius:12px}
+header strong{letter-spacing:2px;font-size:12px;color:#ffdd95}h1{font:700 36px Georgia,serif;margin:12px 0}header p{margin:0}
+nav{gap:24px;margin:15px 0 19px;border-bottom:1px solid #ced9e4}
+button{padding:12px 0;font:inherit;color:inherit;background:none;border:0;cursor:pointer;border-bottom:3px solid transparent}
+button[aria-pressed=true]{border-color:#0869a1;color:#0869a1;font-weight:bold}
+section{background:white;border:1px solid #dce3eb;padding:24px 28px;border-radius:12px}
+input{width:100%;border:1px solid #acbfd0;padding:12px 14px;margin-bottom:20px;border-radius:7px;max-width:460px;font:inherit}
+details,article>div{border-top:1px solid #e1e7ef;padding:17px 0;overflow-wrap:anywhere}
+summary{cursor:pointer;list-style:none}summary span{width:42px;height:42px;flex:none;margin:0;background:#e6eeff;color:#2c5386;display:grid;place-items:center;padding:0}
+summary b,a{font-size:15px;color:#086497;margin-left:auto}summary b{flex:none}a{display:block;padding:6px 0}
+small,footer{display:block;color:#53667b}p{white-space:pre-wrap}footer{padding:20px 0;font-size:14px}
+@media(max-width:650px){header,section{padding:18px 14px}h1{font-size:24px}.top>div{gap:6px;font-size:15px}.top small{font-size:10px}img{width:34px}em{font-size:11px;padding:6px}nav{justify-content:space-between;gap:4px;font-size:clamp(11px,3.3vw,14px)}summary{display:grid;grid-template-columns:auto 1fr;gap:8px}summary b{grid-column:2;margin:0}header p{font-size:13px}}

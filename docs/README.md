@@ -20,6 +20,7 @@ Elige la tarea que quieres realizar. Algunas guías incluyen instrucciones de in
 - [Configuración de Control Escolar, periodos y materias](control-escolar.md)
 - [Personas, invitaciones y navegación del campus](campus-autonomo.md)
 - [Inicio personal de Control Escolar](inicio-personal-control-escolar.md)
+- [Archivo y respaldos por ciclo escolar](archivo-academico.md)
 - [Etapas y semestres](etapas-formativas.md)
 - [Grupos dentro de cada etapa](grupos-en-etapas.md)
 - [Códigos de curso y carga inicial 2026–2027](clases-por-curso.md)

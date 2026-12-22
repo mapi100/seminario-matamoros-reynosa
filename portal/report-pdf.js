@@ -121,5 +121,5 @@
         return new Blob([...local,...central,end.bytes],{type:"application/zip"});
     }
     function filename(issue){const clean=v=>String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-zA-Z0-9_-]+/g,"_").slice(0,80);return clean(issue.snapshot.student.full_name)+"_"+clean(issue.snapshot.student.student_number)+"_"+clean(issue.folio)+"_"+clean(issue.id).slice(0,8)+".pdf";}
-    window.PortalReportPDF=Object.freeze({pdf,zip,filename});
+    window.PortalReportPDF=Object.freeze({pdf,zip,filename,load});
 })();
