@@ -140,8 +140,11 @@
         if (profile.role === "control_escolar" && /^(p|pbro|padre|dr|lic|fray)\.?$/i.test(words[0]) && words.length > 1) {
             words.shift();
         }
+        let shown = words.length >= 4 ? 2 : 1;
+        // Nombres compuestos: "Iván de Jesús" o "María del Carmen" no se cortan en la partícula.
+        while (shown > 1 && shown < words.length && /^(de|del|la|las|los)$/i.test(words[shown - 1])) shown += 1;
         const name = profile.role === "student" || profile.role === "control_escolar"
-            ? words.slice(0, words.length >= 4 ? 2 : 1).join(" ")
+            ? words.slice(0, shown).join(" ")
             : profile.full_name;
         const greeting = profile.role === "professor"
             ? words.find(word => !/^(p|pbro|padre|dr|lic|fray)\.?$/i.test(word)) || name
