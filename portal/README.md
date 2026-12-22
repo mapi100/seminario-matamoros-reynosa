@@ -239,11 +239,9 @@ de la sesión local. El SDK puede eliminar esa sesión del navegador aunque fall
 la revocación remota. Durante el cierre se oculta el perfil; si un error impide
 cerrar la sesión local, se ofrece reintentar. El cierre afecta a este dispositivo.
 
-Esta etapa permite consultar las materias inscritas; las altas se realizan desde
-administración en SQL Editor. La recuperación de contraseña por correo todavía
-no está implementada; el botón
-indica contactar a Control Escolar. La detección de sesiones en enlaces está
-desactivada hasta implementar ese flujo.
+El enlace **¿Olvidaste tu contraseña?** dirige a Control Escolar. La guía
+de [contraseñas y recuperación de acceso](../docs/contrasenas.md) explica
+cómo activar el restablecimiento asistido y cambiar la contraseña propia.
 
 ## Pruebas locales de navegador
 

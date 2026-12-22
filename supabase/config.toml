@@ -4,3 +4,7 @@ project_id = "seminario-matamoros-reynosa"
 # The function validates the access token with Auth.getUser's REST endpoint and
 # checks the current database role. Publishable keys are not JWT verification keys.
 verify_jwt = false
+
+[functions.reset-password]
+# The handler verifies the caller with Supabase Auth and checks both profiles.
+verify_jwt = false

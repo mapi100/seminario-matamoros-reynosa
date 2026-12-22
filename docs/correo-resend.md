@@ -5,7 +5,8 @@ de unas 60 personas. Los alumnos y sacerdotes reciben sus invitaciones en
 Gmail, Outlook u otra cuenta que ya utilicen, y crean una contraseña del portal.
 Los buzones institucionales de Google Workspace quedan pendientes.
 
-El portal tiene implementadas las invitaciones y la recuperación de contraseña.
+El portal usa el correo para las invitaciones. Control Escolar atiende la
+[recuperación de acceso](contrasenas.md) desde Personas.
 El envío depende de configurar Resend, SMTP en Supabase y la función
 `invite-person` en el proyecto real. Los archivos de este repositorio no
 acreditan que esa configuración ya esté aplicada en producción.
@@ -93,20 +94,12 @@ Supabase genera ese enlace para cada destinatario. No lo reemplaces por la
 dirección del portal ni por un enlace recibido en una prueba anterior.
 Subir los HTML a GitHub no cambia las plantillas del proyecto de Supabase.
 
-## 4. Probar recuperación con una cuenta existente
+## 4. Probar el correo
 
-Antes de habilitar invitaciones:
-
-1. Abre `https://seminariomr.org/portal/` sin una sesión iniciada.
-2. Escribe el correo de una cuenta de prueba existente que controles.
-3. Pulsa **¿Olvidaste tu contraseña?**.
-4. Revisa la bandeja y la carpeta de spam. Comprueba en Resend el estado de
-   entrega; una respuesta genérica del portal no demuestra la recepción.
-5. Abre el enlace más reciente, guarda una contraseña nueva e inicia sesión.
-
-Si el envío falla, revisa primero el remitente, SMTP y los registros de
-Authentication. Si el enlace es rechazado, revisa la URL de redirección y
-la plantilla. No se necesita crear un usuario ni cambiar roles para esta prueba.
+La plantilla **Reset password** solo se utiliza si el administrador solicita
+un enlace desde Supabase Auth. Para probar SMTP, usa una cuenta de prueba
+con buzón que controles y revisa la entrega en Resend. El botón **¿Olvidaste
+tu contraseña?** del portal muestra cómo solicitar ayuda a Control Escolar.
 
 ## 5. Habilitar invitaciones desde Control Escolar
 
@@ -138,7 +131,7 @@ En Supabase → **Edge Functions → Secrets**, configura:
 | Nombre | Valor |
 | --- | --- |
 | `PORTAL_ORIGIN` | `https://seminariomr.org` |
-| `PORTAL_INVITES_ENABLED` | `true`, después de completar la prueba de recuperación |
+| `PORTAL_INVITES_ENABLED` | `true`, después de completar la prueba de correo |
 
 Supabase proporciona las variables privadas `SUPABASE_URL` y
 `SUPABASE_SERVICE_ROLE_KEY` al servidor. No copies claves privadas al portal.
@@ -181,7 +174,7 @@ Limits**. El portal admite como máximo 20 solicitudes de invitación por
 administrador en 10 minutos. Programa las altas en grupos respetando todos
 esos límites y las cuotas que resten después de las pruebas.
 
-Esta integración cubre invitaciones y recuperación de contraseña. Los avisos
+Esta integración cubre las invitaciones. Los avisos
 automáticos de tareas o calificaciones requieren un módulo posterior; guardar
 una nota no envía un correo actualmente. Los buzones institucionales completos
 continúan pendientes, sin impedir el uso del portal con correos existentes.

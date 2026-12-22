@@ -111,7 +111,10 @@ Prueba con tus cuentas existentes:
 La actividad registra actor, acción, fecha y entidad. No se necesita borrar
 filas para corregir una inscripción o una asignación.
 
-## 4. Preparar invitaciones y recuperación de contraseña
+## 4. Preparar invitaciones
+
+Para el restablecimiento desde Personas, sigue la [guía de contraseñas](contrasenas.md).
+Es independiente de la configuración del correo.
 
 Para utilizar Resend con los correos actuales de alumnos y sacerdotes, sigue
 [la configuración de correo del portal](correo-resend.md). Incluye el remitente,
@@ -170,10 +173,9 @@ Antes de activar el envío:
 
    Publica ese cambio y envía una invitación a una cuenta de prueba que controles.
 7. El invitado recibe un enlace, abre `activar.html`, crea una contraseña de
-   al menos 12 caracteres y entra al portal con su rol asignado por Control
+   al menos 8 caracteres con un número y entra al portal con su rol asignado por Control
    Escolar. Los tokens se retiran de la dirección al abrir la página.
-8. Prueba **¿Olvidaste tu contraseña?** escribiendo primero el correo en el
-   acceso. La respuesta es genérica para no revelar si una cuenta existe.
+8. Comprueba que **¿Olvidaste tu contraseña?** indique contactar a Control Escolar sin pedir el correo.
 
 ### Si falla una invitación
 

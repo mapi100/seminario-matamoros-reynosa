@@ -39,7 +39,10 @@
         else if(kind==="events"){info.append(element("h3",actions[row.action]||"Cambio de administración"),element("p",row.actor_name+" · "+dateFormat.format(new Date(row.created_at))));}
         else{info.append(element("h3",row.full_name),element("p",row.subject_name+" · "+row.period_name));if(kind==="enrollments")info.append(element("p",typeof row.published_score==="number"&&Number.isFinite(row.published_score)&&row.published_score>=0&&row.published_score<=100?"Final publicada: "+window.PortalGradeScale.format(row.published_score)+" / 10":"Final pendiente"));buttons.append(button(row.active?"Dar de baja":"Reactivar",()=>openModal(kind==="enrollments"?"enrollment_state":"assignment_state",row)));}
         if(kind!=="events")info.append(element("span",row.active?"Activo":"Inactivo","status-pill"+(row.active?"":" inactive")));
-        if(kind==="people") window.PortalAvatars?.bind(info.firstElementChild,row.id,"person",true);
+        if(kind==="people") {
+            window.PortalAvatars?.bind(info.firstElementChild,row.id,"person",true);
+            window.PortalPasswords?.addReset(buttons,row);
+        }
         if(kind==="enrollments") window.PortalAvatars?.bind(info.firstElementChild,row.person_id);
         node.append(info,buttons);return node;
     }

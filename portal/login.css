@@ -24,6 +24,7 @@ body.access-page main.login-main {
 #togglePassword { right:3px; padding:10px; }
 #password[type=password] + #togglePassword .eye-slash { display:none; }
 .access-page .login-button { font-size:16px; min-height:48px; }
+#loginMessage.recovery-help { font:14px/1.4 Arial,sans-serif; padding:10px 8px; text-wrap:balance; }
 #forgotPassword { font-size:14px; }
 .access-page .login-card .access-note { margin-top:20px; padding-top:16px; font-size:13px; line-height:1.55; text-wrap:balance; }
 .access-page .portal-footer { padding:16px; text-align:center; font-size:13px; line-height:1.65; }

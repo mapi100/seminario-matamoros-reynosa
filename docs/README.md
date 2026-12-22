@@ -53,7 +53,8 @@ Elige la tarea que quieres realizar. Algunas guías incluyen instrucciones de in
 - [Boletín, permisos de publicación e historial de ediciones](boletin.md)
 - [Dominio, HTTPS e indexación de seminariomr.org](dominio-seminariomr.md)
 - [Escudo en Google y en el navegador](icono-google.md)
-- [Correos de invitación y recuperación de contraseña con Resend](correo-resend.md)
+- [Contraseñas y recuperación de acceso](contrasenas.md)
+- [Correos de invitación con Resend](correo-resend.md)
 
 ## Referencia técnica y pruebas
 

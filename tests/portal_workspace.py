@@ -178,9 +178,9 @@ async def main():
         sent=[]
         async def recover(route):
             sent.append(route.request.post_data_json);await route.fulfill(status=200,headers={'Access-Control-Allow-Origin':'*','Content-Type':'application/json'},body='{}')
-        await context.route(h.API+'/auth/v1/recover*',recover);await expect(page.locator('#email')).to_be_enabled();await page.locator('#email').fill('user@example.invalid');await page.locator('#forgotPassword').click();await expect(page.locator('#loginMessage')).to_contain_text('Si tu cuenta está registrada');assert sent
+        await context.route(h.API+'/auth/v1/recover*',recover);await expect(page.locator('#email')).to_be_enabled();await page.locator('#forgotPassword').click();await expect(page.locator('#loginMessage')).to_have_text('Comunícate con Control Escolar para recuperar el acceso.');assert not sent
         await page.screenshot(path=str(OUT/'seminario-campus-acceso.png'),full_page=True,animations='disabled')
-        await done(context,state,'Password recovery gives generic confirmation without account enumeration')
+        await done(context,state,'Access help directs users to Control Escolar without sending email')
 
         context,page,state=await h.fixture(browser)
         changed=[]
@@ -191,8 +191,10 @@ async def main():
         activation_token=h.TOKEN.rsplit('.',1)[0]+'.'+h.enc({'fixture':'signature'})
         await page.goto(h.BASE+'/portal/activar.html#access_token='+activation_token+'&refresh_token=fixture-refresh-token&type=invite')
         await expect(page.locator('#activationForm')).to_be_visible();assert 'access_token' not in page.url
-        await page.locator('#newPassword').fill('contraseña nueva de prueba');await page.locator('#confirmPassword').fill('otra contraseña diferente');await page.locator('#activationSave').click();assert not changed
-        await page.locator('#confirmPassword').fill('contraseña nueva de prueba');await page.locator('#activationSave').click();await expect(page.locator('#activationContinue')).to_be_visible();assert len(changed)==1;assert await page.locator('#newPassword').input_value()==''
+        for invalid in ('prueba1','sin numeros'):
+            await page.locator('#newPassword').fill(invalid);await page.locator('#confirmPassword').fill(invalid);await page.locator('#activationSave').click();assert not changed
+        await page.locator('#newPassword').fill('pruebas1');await page.locator('#confirmPassword').fill('pruebas2');await page.locator('#activationSave').click();assert not changed
+        await page.locator('#confirmPassword').fill('pruebas1');await page.locator('#activationSave').click();await expect(page.locator('#activationContinue')).to_be_visible();assert len(changed)==1;assert await page.locator('#newPassword').input_value()==''
         await done(context,state,'Invitation verifies access, removes URL tokens, checks matching passwords and stores one password change')
         context,page,state,data=await fixture(browser)
         await page.evaluate('window.PORTAL_SUPABASE_CONFIG=Object.freeze({...window.PORTAL_SUPABASE_CONFIG,features:{invitations:false}})')

@@ -50,6 +50,7 @@
     }
 
     function clearProfile() {
+        window.PortalPasswords?.clear();
         if (localAccess) localAccess.hidden = true;
         content.hidden = true;
         window.PortalEnrollmentBatch?.clear();
@@ -166,6 +167,7 @@
                 state.textContent = "Activo";
                 document.title = headings[result.profile.role] + " | Seminario Diocesano San José";
                 content.hidden = false;
+                window.PortalPasswords?.show(result.profile);
                 showMessage("");
                 window.PortalEnrollmentBatch?.show(result.profile, verifyAccess);
                 window.PortalClassDirectory?.show(result.profile, verifyAccess);
@@ -258,22 +260,10 @@
                 if (operation === version) setBusy(false);
             }
         });
-        localForgot?.addEventListener("click", async () => {
-            if (busy || !client) return;
-            if (!localEmail.value.trim() || !localEmail.reportValidity()) {
-                localMessage.textContent = "Escribe primero el correo de tu cuenta para recuperar el acceso.";
-                localMessage.classList.remove("error"); localEmail.focus(); return;
-            }
-            const operation = ++version;
-            setBusy(true); localMessage.textContent = ""; localMessage.classList.remove("error");
-            try {
-                const {error} = await client.auth.resetPasswordForEmail(localEmail.value.trim(), {redirectTo:"https://seminariomr.org/portal/activar.html"});
-                if (operation !== version) return;
-                if (error) throw error;
-                localMessage.textContent = "Si tu cuenta está registrada, recibirás un enlace para crear una contraseña nueva. Revisa también el correo no deseado.";
-            } catch {
-                if (operation === version) { localMessage.textContent = "No fue posible solicitar el enlace. Inténtalo más tarde o contacta a Control Escolar."; localMessage.classList.add("error"); }
-            } finally { if (operation === version) setBusy(false); }
+        localForgot?.addEventListener("click", () => {
+            if (busy) return;
+            localMessage.textContent = "Comunícate con Control Escolar para recuperar el acceso.";
+            localMessage.classList.remove("error");
         });
     }
 

@@ -28,6 +28,10 @@ async def main():
                     assert await page.locator('#localAccess').evaluate('(e)=>getComputedStyle(e).backgroundColor')=='rgba(0, 0, 0, 0)'
                     await contrast(page,['#localAccess .access-intro h2','#localAccess .access-intro p','#localAccess label','#localAccess .login-button'])
                 if mobile:await page.set_viewport_size({'width':320,'height':740})
+                await page.locator('#localForgotPassword').click()
+                await expect(page.locator('#localLoginMessage')).to_have_text('Comunícate con Control Escolar para recuperar el acceso.')
+                assert await page.locator('#localLoginMessage').evaluate('node=>{const r=document.createRange();r.selectNodeContents(node);return r.getClientRects().length===2}')
+                assert not any('/auth/v1/recover' in url for _,url in state['requests'])
                 assert await page.evaluate('document.documentElement.scrollWidth<=innerWidth')
                 await page.screenshot(path=str(h.ARTIFACTS/f'acceso-local-{mode}-{mobile}.png'),full_page=True)
                 await choose(page,'light' if mode!='light' else 'dark')

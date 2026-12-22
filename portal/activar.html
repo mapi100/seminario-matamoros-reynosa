@@ -21,9 +21,9 @@
         <p>Elige una contraseña personal para acceder a tus materias y servicios escolares.</p>
         <p id="activationMessage" class="login-message visible info" role="status" aria-live="polite">Comprobando tu enlace…</p>
         <form id="activationForm" method="post" hidden>
-            <label for="newPassword">Contraseña nueva</label><input id="newPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" required aria-describedby="passwordAdvice">
-            <p id="passwordAdvice">Usa al menos 12 caracteres. Puedes combinar varias palabras que recuerdes.</p>
-            <label for="confirmPassword">Repite la contraseña</label><input id="confirmPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" required>
+            <label for="newPassword">Contraseña nueva</label><input id="newPassword" type="password" autocomplete="new-password" minlength="8" pattern="(?=.*[0-9]).{8,}" title="Usa al menos 8 caracteres y un número." maxlength="128" required aria-describedby="passwordAdvice">
+            <p id="passwordAdvice">Usa al menos 8 caracteres y un número.</p>
+            <label for="confirmPassword">Repite la contraseña</label><input id="confirmPassword" type="password" autocomplete="new-password" minlength="8" pattern="(?=.*[0-9]).{8,}" title="Usa al menos 8 caracteres y un número." maxlength="128" required>
             <button id="activationSave" class="login-button" type="submit">Guardar contraseña</button>
         </form>
         <a id="activationContinue" class="back-link" href="panel.html" hidden>Entrar a mi portal</a>
