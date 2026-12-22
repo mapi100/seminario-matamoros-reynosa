@@ -56,6 +56,8 @@ async def main():
         ready=False
         async def reset(route):
             calls.append(route.request.post_data_json)
+            if len(calls)==2:
+                return await reply(route, {'ok':False,'code':'RP_PEOPLE'}, 503)
             await reply(route, {'ok':ready}, 200 if ready else 404)
         await c.route(h.API+'/functions/v1/reset-password', reset)
         await p.evaluate("location.hash='personas'")
@@ -64,6 +66,11 @@ async def main():
         await expect(p.locator('#mi-perfil .password-access')).to_be_hidden()
         await buttons.first.click()
         await expect(p.locator('.pwd')).to_contain_text('no está disponible')
+        await expect(p.locator('#pwdNew')).to_be_hidden()
+        await p.keyboard.press('Escape')
+        await expect(p.locator('.pwd')).to_have_count(0)
+        await buttons.first.click()
+        await expect(p.locator('.pwd')).to_contain_text('RP_PEOPLE')
         await expect(p.locator('#pwdNew')).to_be_hidden()
         await p.keyboard.press('Escape')
         await expect(p.locator('.pwd')).to_have_count(0)
@@ -77,12 +84,12 @@ async def main():
             await fill(p,invalid)
         await fill(p,'pruebas1','pruebas2')
         await expect(p.locator('.pwd-note')).to_contain_text('no coinciden')
-        assert len(calls)==2
+        assert len(calls)==3
         await p.locator('#pwdRepeat').fill('pruebas1')
         await views(p,'restablecer')
         await p.locator('.pwd-save').click()
         await expect(p.locator('.pwd-success')).to_be_visible()
-        assert len(calls)==3 and calls[-1]==dict(calls[-2], action='reset', password='pruebas1',verified=True)
+        assert len(calls)==4 and calls[-1]==dict(calls[-2], action='reset', password='pruebas1',verified=True)
         await p.locator('.pwd button').click()
         filters=p.locator('#peopleRoleFilters')
         await filters.get_by_role('button',name='Profesores',exact=True).click()

@@ -39,7 +39,16 @@ Publica la función con **Deploy**. Si utilizas la CLI desde el repositorio, eje
 La configuración del repositorio delega la verificación del token a la función,
 que consulta a Auth y comprueba ambos perfiles en cada solicitud.
 
-Supabase proporciona `SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY` en el servidor.
+Si la función ya existe, abre **reset-password → Code**, sustituye todo
+el contenido de `index.ts` y pulsa **Deploy updates**. No hace falta crear
+otra función ni cambiar la opción de JWT para diagnosticar un error 503.
+
+La función usa la sesión del operador y la clave pública del proyecto para
+verificar la identidad, consultar el perfil y llamar a `portal_people_by_role`,
+la misma consulta de Personas. La clave administrativa se usa únicamente para
+la solicitud final de cambio en Auth. La función busca las claves predeterminadas
+en `SUPABASE_PUBLISHABLE_KEYS` y `SUPABASE_SECRET_KEYS` o las variables anteriores
+`SUPABASE_ANON_KEY` y `SUPABASE_SERVICE_ROLE_KEY` junto con `SUPABASE_URL`.
 Nunca copies claves privadas al navegador ni a GitHub. El origen predeterminado
 es `https://seminariomr.org`. Si se definió `PORTAL_ORIGIN`, debe coincidir
 con el origen del portal, sin barra final. No requiere migraciones ni SMTP.
@@ -50,7 +59,22 @@ función guardan los identificadores del operador y del destinatario y el
 resultado. La retención depende del plan de Supabase. No registres el cuerpo
 de las solicitudes.
 
-Pruebas locales con servicios simulados en Node 24 y Chromium con Playwright
+## Diagnóstico
+
+Al abrir **Restablecer contraseña**, basta con comprobar que aparezcan los
+campos y pulsar **Cancelar**. Esta verificación no guarda cambios. Si falla,
+busca estos códigos en **Logs** de la función. El campo `upstream`, si aparece,
+indica el estado HTTP del servicio consultado.
+
+| Código | Paso que falló |
+| --- | --- |
+| RP_CONFIG | Variables de servidor |
+| RP_AUTH | Consulta de la sesión a Supabase Auth |
+| RP_PROFILE | Consulta del perfil del operador |
+| RP_PEOPLE | Consulta de Personas por rol |
+| RP_SAVE | Resultado del cambio sin confirmar. Comprueba el acceso antes de repetirlo. |
+
+## Pruebas locales con servicios simulados en Node 24 y Chromium con Playwright
 
 - `node tests/password_reset.mjs`
 - `python3 tests/portal_passwords.py`

@@ -71,13 +71,24 @@
     }
 
     async function adminRequest(person, password) {
-        const body = {action: "check", target: person.id, revision: person.management_revision, role: person.role};
+        const body = {action: "check", target: person.id, revision: person.management_revision, role: person.role, search: person.full_name};
         if (password !== undefined) Object.assign(body, {action: "reset", verified: true, password});
         const {data, error} = await auth.getClient().functions.invoke("reset-password", {body});
         if (data?.ok === true && !error) return "";
         const status = error?.context?.status;
+        if (status === 503) {
+            const detail = await error.context.json().catch(() => null);
+            const messages = {
+                RP_CONFIG: "Falta configurar las claves del servidor.",
+                RP_AUTH: "Supabase no pudo verificar la sesión.",
+                RP_PROFILE: "No se pudo consultar tu perfil de Control Escolar.",
+                RP_PEOPLE: "No se pudo consultar el directorio de Personas."
+            };
+            if (detail && Object.hasOwn(messages, detail.code)) return messages[detail.code] + " (" + detail.code + ")";
+        }
         if (status === 409) return "La cuenta cambió. Actualiza la lista de personas.";
-        if ([401,403].includes(status)) return "No tienes permiso para restablecer esta contraseña.";
+        if (status === 401) return "No se pudo validar la sesión. Vuelve a iniciar sesión.";
+        if (status === 403) return "No tienes permiso para restablecer esta contraseña.";
         if (status === 422) return "Elige otra contraseña que cumpla los requisitos de seguridad.";
         if (status === 429) return "Demasiados intentos. Espera unos minutos.";
         return password === undefined || status === 404
