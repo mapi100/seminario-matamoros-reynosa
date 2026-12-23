@@ -260,7 +260,7 @@
         const navigation = node("nav", undefined, "learning-course-nav"); navigation.id = "learningCourseNav"; navigation.setAttribute("aria-label", "Herramientas del curso");
         const status = node("p", "Consultando tu curso…", "learning-status"); status.id = "learningStatus"; status.setAttribute("role", "status"); status.setAttribute("aria-live", "polite");
         const content = node("div", undefined, "learning-course-content"); content.id = "learningContent";
-        const top = node("div", undefined, "learning-course-topbar"); top.append(back, button("Actualizar curso", () => navigate(true), "learning-button secondary compact"));
+        const top = node("div", undefined, "learning-course-topbar"); top.append(back, button("Actualizar curso", () => navigate(true), "learning-button secondary compact learning-refresh"));
         root.append(top, navigation, banner, status, content);
         return root;
     }
@@ -521,9 +521,9 @@
     }
     function deleteError(error) {
         if (["PGRST202", "42883"].includes(error?.code)) return "La opción de eliminar todavía no está activada en la base de datos.";
-        if (error?.code === "PT409") return "Algo cambió mientras revisabas. Cierra esta ventana, actualiza el curso y vuelve a intentarlo.";
-        if (error?.code === "22023" && typeof error.message === "string" && error.message.length <= 300) return error.message;
-        return "No se pudo confirmar. Cierra esta ventana y actualiza el curso antes de volver a intentarlo.";
+        if (error?.code === "PT409") return "Algo cambió mientras revisabas. Recarga la página y vuelve a intentarlo.";
+        if (error?.code === "22023" && typeof error.message === "string" && error.message.length <= 300) return error.message.replace("Actualiza el curso", "Recarga la página");
+        return "No se pudo confirmar. Recarga la página antes de volver a intentarlo.";
     }
     async function deleteDialog(kind, row, targetCourse = courseId) {
         if (targetCourse === null ? profile?.role !== "control_escolar" : !canManage()) return;
@@ -1065,9 +1065,9 @@
     }
     function editData(row, data) { return row.id ? { ...data, id: row.id, revision: row.revision || 0 } : data; }
     function writeError(error) {
-        if (error?.code === "PT409" || error?.code === "23505") return "El registro cambió o ya existe. Cierra el formulario y actualiza el curso antes de continuar.";
+        if (error?.code === "PT409" || error?.code === "23505") return "El registro cambió o ya existe. Recarga la página antes de continuar.";
         if (error?.code === "22023") return typeof error.message === "string" && error.message.length <= 300 ? window.PortalTerms.seminarian(error.message) : "Revisa los datos del formulario.";
-        return "No se pudo confirmar el cambio. Actualiza el curso antes de volver a intentarlo.";
+        return "No se pudo confirmar el cambio. Recarga la página antes de volver a intentarlo.";
     }
     async function submitModal(action, id, data, token, after) {
         if (!active || modalBusy || modalUncertain || token !== modalToken) return;

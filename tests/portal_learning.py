@@ -468,7 +468,8 @@ async def main():
         await expect(page.locator('#learningContent')).to_contain_text('Bienvenidos al nuevo periodo')
         state['profile'] = {**state['profile'], 'active': False}
         data['read_status']['course'] = 403
-        await page.get_by_role('button', name='Actualizar curso', exact=True).click()
+        await expect(page.locator('.learning-refresh')).to_be_hidden()  # Solo se muestra en celular.
+        await page.evaluate("document.querySelector('.learning-refresh').click()")
         await expect(page).to_have_url(re.compile('index.html'))
         assert await page.locator('#learningContent').count() == 0
         await done(context, state, data, 'Database access revocation clears the course and returns to authentication')
@@ -482,7 +483,8 @@ async def main():
         context, page, state, data = await fixture(browser, role='professor', route=f'curso/{COURSE}/anuncios')
         await expect(page.locator('#learningContent')).to_contain_text('Bienvenidos al nuevo periodo')
         data['read_gate'] = asyncio.Event(); data['read_started'].clear()
-        await page.get_by_role('button', name='Actualizar curso', exact=True).click()
+        await expect(page.locator('.learning-refresh')).to_be_hidden()  # Solo se muestra en celular.
+        await page.evaluate("document.querySelector('.learning-refresh').click()")
         await data['read_started'].wait()
         await page.locator('#logoutButton').click()
         data['read_gate'].set()

@@ -123,6 +123,7 @@ async def views(browser):
     out = h.ARTIFACTS
     for mobile in [False, True]:
         c, page, state, data = await open_page(browser, 'contenido', mobile=mobile)
+        await expect(page.get_by_role('button', name='Actualizar curso', exact=True)).to_have_count(1 if mobile else 0)
         for theme in ['light', 'dark', 'oled']:
             await themes.choose(page, theme)
             for section in ['contenido', 'contenido/' + l.TOPIC, 'anuncios', 'tareas', 'tareas/' + l.ASSIGNMENT]:

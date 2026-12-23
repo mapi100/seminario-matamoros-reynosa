@@ -7,3 +7,5 @@
 .learning-course-topbar{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:16px}.learning-course-topbar .learning-back{margin:0}.learning-course-topbar .learning-button{flex-shrink:0}
 
 #learningRoot[data-learning-tab="calificaciones"] .learning-course-banner{background:#fff;min-height:0;margin-bottom:20px;border-radius:5px}#learningRoot[data-learning-tab="calificaciones"] .learning-course-banner:before{display:none}#learningRoot[data-learning-tab="calificaciones"] .learning-course-banner>div{padding:18px 23px}#learningRoot[data-learning-tab="calificaciones"] .learning-course-banner h1{color:#283e53;font-size:22px;font-weight:400}#learningRoot[data-learning-tab="calificaciones"] .learning-course-code,#learningRoot[data-learning-tab="calificaciones"] .learning-course-period{display:none}
+/* En computadora basta con recargar la página; en celular se conserva el botón. */
+@media(min-width:761px){.learning-course-topbar .learning-refresh{display:none}}
