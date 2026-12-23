@@ -182,16 +182,6 @@ window.PortalCourseImages = Object.freeze([
     "thumb": "portal/course-thumbs/school-athens-raphael-2d1b812ff9.webp"
   },
   {
-    "src": "images/seminario_altura.jpg",
-    "position": "50% 50%",
-    "thumb": "portal/course-thumbs/seminario-altura-02ab08a21f.webp"
-  },
-  {
-    "src": "images/seminario_completo.jpg",
-    "position": "50% 50%",
-    "thumb": "portal/course-thumbs/seminario-completo-044417e740.webp"
-  },
-  {
     "src": "images/st_augustine.jpg",
     "position": "50% 18%",
     "thumb": "portal/course-thumbs/st-augustine-6073b7ba91.webp"

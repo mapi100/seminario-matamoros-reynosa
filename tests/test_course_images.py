@@ -51,7 +51,7 @@ class CourseImageTests(unittest.TestCase):
 
     def test_shields_logos_and_hidden_images_are_not_covers(self):
         for name in ['escudo-nuevo.png', 'Logo_Diocesis.JPG', 'favicon.png', '.oculta.jpg',
-                     'logos/diocesis.jpg', 'iconos/ayuda.png', 'valida.jpg']:
+                     'seminario_altura.jpg', 'seminario_completo.jpg', 'logos/diocesis.jpg', 'iconos/ayuda.png', 'valida.jpg']:
             picture(self.root / 'images' / name)
         self.assertEqual([p['src'] for p in catalogue(self.root)[0]], ['images/valida.jpg'])
 

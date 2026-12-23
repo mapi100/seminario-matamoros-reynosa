@@ -30,6 +30,7 @@ La bienvenida de los seminaristas usa en celular `portal/seminario-altura-movil.
 - Se admiten JPG, JPEG, PNG, WebP, AVIF y GIF que pueda leer la instalación de Pillow. El lado más corto debe medir al menos 64 píxeles.
 - Se excluyen archivos ocultos, enlaces simbólicos, imágenes dañadas, transparentes por completo o de un solo color.
 - Se reservan los prefijos `escudo`, `logo`, `favicon` y `apple-touch-icon`, y las carpetas `logos`, `escudos`, `icons`, `iconos` y `favicons`.
+- Se excluyen las fotos del edificio del Seminario que figuran en `NOT_COVERS`. Se siguen usando en otras pantallas.
 - Los nombres pueden incluir espacios y acentos. El generador codifica la ruta y admite ajustes de encuadre mediante `FOCAL_POINTS`.
 
 ## Cómo se elige la portada

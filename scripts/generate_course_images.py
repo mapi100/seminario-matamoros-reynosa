@@ -17,6 +17,8 @@ ROOT = Path(__file__).resolve().parents[1]
 EXTENSIONS = {'.jpg', '.jpeg', '.png', '.webp', '.avif', '.gif'}
 RESERVED_PREFIXES = ('escudo', 'logo', 'favicon', 'apple-touch-icon')
 RESERVED_FOLDERS = {'logos', 'escudos', 'icons', 'iconos', 'favicons'}
+# Fotos del edificio: se usan en otras pantallas, pero no como portada de clase.
+NOT_COVERS = {'seminario_altura.jpg', 'seminario_completo.jpg'}
 # Copias chicas para las tarjetas. La carpeta es generada: no guardar nada más ahí.
 THUMB_FOLDER = 'course-thumbs'
 THUMB_WIDTH = 720
@@ -74,6 +76,9 @@ def catalogue(root: Path) -> tuple[list[dict[str, str]], list[tuple[str, str]]]:
             continue
         if path.stem.casefold().startswith(RESERVED_PREFIXES) or any(p.casefold() in RESERVED_FOLDERS for p in parts[:-1]):
             skipped.append((relative, 'escudo, logotipo o icono'))
+            continue
+        if path.name.casefold() in NOT_COVERS:
+            skipped.append((relative, 'foto del edificio'))
             continue
         try:
             with warnings.catch_warnings():
