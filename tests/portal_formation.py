@@ -117,15 +117,14 @@ async def main():
         await done(c,state,data,'professors cannot open formation administration')
 
         c,page,state,data,kdata=await fixture(browser);await k.open_record(page)
-        await expect(page.locator('#kardexPreview')).to_contain_text('Filosofía · Semestre 3 de 6')
-        await page.locator('#kardexPrograms').click();await page.get_by_role('button',name='Editar programa',exact=True).click()
+        await k.config(page,'#kardexPrograms');await page.get_by_role('button',name='Editar programa',exact=True).click()
         await page.locator('#kx-formation_stage').select_option('filosofia');await page.locator('#kardexSave').click();await expect(page.locator('#kardexDialog')).to_have_count(0)
         assert next(x[1]['p_data'] for x in reversed(kdata['calls']) if x[0]=='portal_kardex_write')['formation_stage']=='filosofia'
         kdata['record']['curriculum'][0]['term']='1';kdata['record']['curriculum'][1]['term']='2'
-        await page.locator('#kardexPrograms').click();await page.get_by_role('button',name='Materias y créditos',exact=True).click()
+        await k.config(page,'#kardexPrograms');await page.get_by_role('button',name='Materias y créditos',exact=True).click()
         await expect(page.locator('#kardexFields select[aria-label^="Semestre de"]')).to_have_count(2)
         await expect(page.locator('#kardexFields select[aria-label^="Semestre de"]').first.locator('option')).to_have_count(7)
-        await done(c,state,data,'Kardex labels each period and plans offer bounded semester choices')
+        await done(c,state,data,'plans offer bounded semester choices')
 
         for mobile in [False,True]:
             c,page,state,data,kdata=await fixture(browser,mobile=mobile);await open_stages(page)

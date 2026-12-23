@@ -18,7 +18,8 @@
     <link rel="stylesheet" href="learning-files.css?v=20261021-aula-1">
     <link rel="stylesheet" href="school-workflow.css?v=20261203-finales-1">
     <link rel="stylesheet" href="report-cards.css?v=20261130-extra-1">
-    <link rel="stylesheet" href="kardex.css?v=20261218-firmas-1">
+    <link rel="stylesheet" href="kardex.css?v=20261224-kardex-1">
+    <link rel="stylesheet" href="kardex-sheet.css?v=20261224-kardex-1">
     <link rel="stylesheet" href="group-finals.css?v=20261210-reprobados-1">
     <link rel="stylesheet" href="activity-notices.css?v=20261127-avisos-1">
     <link rel="stylesheet" href="formation.css?v=20261101-grupos-1">
@@ -394,7 +395,12 @@
                 <a href="#kardex" class="task-card kardex-home-card"><span class="task-mark">06</span><h2>Boletas y kardex</h2><p>Consulta, emite y reimprime documentos.</p><span class="task-link">Ver documentos →</span></a>
             </section>
             <section id="kardexSection" class="dashboard-card kardex-section" data-screen="kardex" hidden aria-labelledby="kardexTitle">
-                <div class="kardex-heading"><div><p class="kardex-eyebrow">CONTROL ESCOLAR</p><h2 id="kardexTitle">Boletas y kardex</h2><p>Consulta las calificaciones de un grupo o el historial de un seminarista.</p></div><div class="kardex-actions"><a class="back-link" href="#etapas">Boletas por curso (ZIP)</a><button id="kardexInstitution" class="back-link" type="button">Datos del plantel</button><button id="kardexPrograms" class="back-link" type="button">Programas y planes</button></div></div>
+                <div class="kardex-heading"><div><p class="kardex-eyebrow">CONTROL ESCOLAR</p><h2 id="kardexTitle">Boletas y kardex</h2><p>Consulta las calificaciones de un grupo o los documentos de un seminarista.</p></div>
+                    <details id="kardexConfig" class="kx-menu"><summary class="back-link">Configuración</summary><div>
+                        <button id="kardexInstitution" type="button">Datos del plantel</button>
+                        <button id="kardexPrograms" type="button">Programas y planes</button>
+                        <a href="#etapas">Boletas por curso (ZIP)</a>
+                    </div></details></div>
                 <div class="period-tabs" role="group" aria-label="Vista de Boletas y kardex">
                     <button id="kardexByGroup" type="button" aria-pressed="false" aria-controls="groupFinalGrades">Por grupo</button>
                     <button id="kardexByStudent" type="button" aria-pressed="false" aria-controls="kardexIndividual">Por seminarista</button>
@@ -453,14 +459,25 @@
                     </div>
                 </section>
                 <div id="kardexIndividual" hidden>
-                <ol class="kardex-steps" aria-label="Pasos para generar un kardex"><li>1. Buscar seminarista</li><li>2. Revisar historial</li><li>3. Emitir y guardar PDF</li></ol>
                 <p id="kardexStatus" class="control-message" role="status" aria-live="polite"></p>
                 <div id="kardexLookup">
-                    <form id="kardexSearchForm" class="kardex-search" role="search"><label for="kardexSearch">Nombre, matrícula o CURP</label><input id="kardexSearch" type="search" maxlength="160" autocomplete="off" placeholder="Busca al seminarista"><button class="back-link control-create" type="submit">Buscar</button></form>
-                    <ul id="kardexStudents" class="kardex-students"></ul><button id="kardexMore" class="back-link" type="button" hidden>Mostrar más seminaristas</button>
+                    <form id="kardexSearchForm" class="kx-search" role="search"><label class="kx-hidden" for="kardexSearch">Nombre, matrícula o CURP</label><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9.5" cy="9.5" r="6.5"/><path d="M14.5 14.5L20 20"/></svg><input id="kardexSearch" type="search" maxlength="160" autocomplete="off" placeholder="Nombre, matrícula o CURP"></form>
+                    <div id="kardexStages" class="kx-chips" role="group" aria-label="Mostrar etapa">
+                        <button type="button" data-stage="" aria-pressed="true">Todos</button>
+                        <button type="button" data-stage="introductorio" aria-pressed="false">Curso Introductorio</button>
+                        <button type="button" data-stage="filosofia" aria-pressed="false">Filosofía</button>
+                        <button type="button" data-stage="teologia" aria-pressed="false">Teología</button>
+                    </div>
+                    <ul id="kardexStudents" class="kx-list"></ul><button id="kardexMore" class="kx-button" type="button" hidden>Mostrar más seminaristas</button>
                 </div>
                 <div id="kardexWorkspace" hidden>
-                    <div class="kardex-student-heading"><div><h3 id="kardexStudentName"></h3><p id="kardexStudentMeta"></p></div><button id="kardexChooseOther" class="back-link" type="button">Cambiar seminarista</button></div>
+                    <button id="kardexChooseOther" class="kx-text" type="button">← Todos los seminaristas</button>
+                    <div class="kx-person"><div id="kardexInitials" class="kx-initials" aria-hidden="true"></div><div><h3 id="kardexStudentName" tabindex="-1"></h3><p id="kardexStudentMeta"></p></div></div>
+                    <div class="kx-switch" role="group" aria-label="Documento">
+                        <button id="kardexShowReport" type="button" aria-pressed="false" aria-controls="kardexReportPane">Boleta semestral</button>
+                        <button id="kardexShowSheet" type="button" aria-pressed="true" aria-controls="kardexSheetPane">Kárdex</button>
+                    </div>
+                    <div id="kardexReportPane" hidden>
                     <details id="reportCards" class="report-cards" hidden open>
                         <summary>Boleta semestral</summary>
                         <p class="kardex-help">Elige seminarista y periodo: se reúnen sus materias y calificaciones finales publicadas. Control Escolar revisa y emite la boleta. Escala 0 a 10, un decimal y mínima aprobatoria 7.0.</p>
@@ -478,13 +495,34 @@
                         <h3>Boletas emitidas</h3><p class="kardex-help">Cada folio conserva la copia que revisó Control Escolar.</p>
                         <ul id="reportIssues" class="kardex-students"></ul><button id="reportMore" class="back-link" type="button" hidden>Más boletas</button>
                     </details>
-                    <div class="kardex-toolbar"><label for="kardexProgram">Historial que deseas generar<select id="kardexProgram"><option value="">Historial general</option></select></label><button id="kardexRefresh" class="back-link" type="button">Actualizar historial</button><button id="kardexStudentData" class="back-link" type="button">Datos del seminarista</button><button id="kardexPersonalData" class="back-link" type="button">Expediente personal</button><button id="kardexAcademicData" class="back-link" type="button">Clasificar materias</button></div>
-                    <p class="kardex-help">Se utilizan las calificaciones finales publicadas. Las notas de tareas y los borradores del profesor no sustituyen la calificación final.</p>
-                    <div id="kardexPreview"></div>
-                    <details id="kardexRequirements"><summary>Qué falta para generar un kardex final</summary><ul id="kardexReasons"></ul></details>
-                    <div class="kardex-issue-form"><label for="kardexKind">Tipo de kardex<select id="kardexKind"><option value="partial">Parcial: historial a la fecha</option><option value="final">Final: plan de estudios completado</option></select></label><label for="kardexNotes">Observaciones del documento (opcional)<input id="kardexNotes" maxlength="1000" autocomplete="off"></label><button id="kardexIssue" class="back-link control-create" type="button">Emitir kardex</button></div>
-                    <p id="kardexIssueStatus" class="control-message" role="status" aria-live="polite"></p>
-                    <section class="kardex-issued" aria-labelledby="kardexIssuedTitle"><h3 id="kardexIssuedTitle">Kardex emitidos</h3><p>Cada emisión conserva su contenido original y su folio interno.</p><ul id="kardexIssues" class="kardex-students"></ul><button id="kardexIssuesMore" class="back-link" type="button" hidden>Más documentos</button></section>
+                    </div>
+                    <div id="kardexSheetPane">
+                        <p id="kardexSheetError" class="control-message" role="status" hidden></p>
+                        <div id="kardexColumns" class="kx-columns">
+                            <div class="kx-desk"><p id="kardexPreviewLabel" class="kx-muted">Vista previa · sin emitir</p><div id="kardexPreview"></div></div>
+                            <div class="kx-panel">
+                                <section id="kardexDone" class="kx-done" hidden><h4>Kárdex emitido</h4><p id="kardexDoneFolio"></p><button id="kardexBack" class="kx-text" type="button">Volver a la vista previa</button></section>
+                                <section id="kardexSummary">
+                                    <label class="kx-field" for="kardexStage">Etapa<select id="kardexStage"></select></label>
+                                    <div class="kx-numbers"><div><strong id="kardexSemesters"></strong><span class="kx-muted">semestres</span></div><div><strong id="kardexAverage"></strong><span class="kx-muted">promedio general</span></div></div>
+                                </section>
+                                <section id="kardexChecks"><h4 id="kardexChecksTitle"></h4><ul id="kardexReasons" class="kx-checks"></ul><p id="kardexNotice" class="kx-muted" hidden></p><button id="kardexFrequencies" class="kx-text" type="button" hidden>Agregar frecuencias</button></section>
+                                <section><label class="kx-toggle"><span><strong>Marca de agua</strong><small id="kardexWatermarkHelp"></small></span><input id="kardexWatermark" type="checkbox" role="switch" checked></label></section>
+                                <section><button id="kardexIssue" class="kx-primary" type="button" disabled>Emitir kárdex</button><button id="kardexPrintIssued" class="kx-primary" type="button" hidden>Imprimir o guardar PDF</button><p id="kardexIssueStatus" class="control-message" role="status" aria-live="polite"></p><p id="kardexIssueHelp" class="kx-muted"></p></section>
+                                <details id="kardexOptions" class="kx-more"><summary>Más opciones</summary>
+                                    <label class="kx-field" for="kardexDate">Fecha del documento<input id="kardexDate" type="date" required></label>
+                                    <button id="kardexStageYears" class="kx-text" type="button">Años de cada etapa y título</button>
+                                    <button id="kardexPriorGrades" class="kx-text" type="button">Materias anteriores al portal</button>
+                                    <button id="kardexSubjects" class="kx-text" type="button">Frecuencias y materias AC</button>
+                                    <button id="kardexStudentData" class="kx-text" type="button">Datos del seminarista</button>
+                                    <button id="kardexPersonalData" class="kx-text" type="button">Expediente personal</button>
+                                    <button id="kardexAcademicData" class="kx-text" type="button">Clasificar materias</button>
+                                    <button id="kardexRefresh" class="kx-text" type="button">Actualizar datos</button>
+                                </details>
+                            </div>
+                        </div>
+                        <section class="kx-issued" aria-labelledby="kardexIssuedTitle"><h3 id="kardexIssuedTitle">Kárdex emitidos</h3><ul id="kardexIssues" class="kx-list"></ul><button id="kardexIssuesMore" class="kx-button" type="button" hidden>Más documentos</button></section>
+                    </div>
                 </div>
                 </div>
             </section>
@@ -645,13 +683,14 @@
     <script src="grade-workbook.js?v=20261130-extra-1" defer></script>
     <script src="extraordinary-grades.js?v=20261130-extra-1" defer></script>
     <script src="group-finals.js?v=20261218-control-1" defer></script>
-    <script src="kardex.js?v=20261218-firmas-1" defer></script>
+    <script src="kardex-sheet.js?v=20261224-kardex-1" defer></script>
+    <script src="kardex.js?v=20261224-kardex-1" defer></script>
     <script src="personal-files.js?v=20261217-perfil-1" defer></script>
     <script src="personal-record.js?v=20261218-control-1" defer></script>
     <script src="activity-notices.js?v=20261201-publicacion-1" defer></script>
     <script src="bulletins.js?v=20261214-1" defer></script>
     <script src="passwords.js?v=20261223-perfil-1" defer></script>
-    <script src="management.js?v=acceso-2" defer></script>
+    <script src="management.js?v=20261224-kardex-1" defer></script>
     <script src="control.js?v=20261201-periodos-1" defer></script>
     <script src="learning-files.js?v=20261127-seminaristas-1" defer></script>
     <script src="category-grades.js?v=20261130-extra-1" defer></script>

@@ -21,10 +21,16 @@ async def fixture(browser,role='student',mobile=False):
             return await route.fulfill(status=404,content_type='application/json',body=json.dumps({'code':'PGRST202','message':'Archivos fuera de esta prueba de datos básicos'}))
         if req.url.endswith('/portal_report_card_read'):
             return await route.fulfill(status=404,content_type='application/json',body=json.dumps({'code':'PGRST202','message':'Boletas fuera de esta prueba de expediente'}))
-        if '/rpc/portal_student_record_' not in req.url and not req.url.endswith(('/portal_admin_read','/portal_kardex_read')):return await route.fallback()
+        if '/rpc/portal_student_record_' not in req.url and not req.url.endswith(('/portal_admin_read','/portal_kardex_read','/portal_kardex_stage_read')):return await route.fallback()
         body=req.post_data_json;name=req.url.rsplit('/',1)[-1];data['calls'].append((name,copy.deepcopy(body)));headers={'Access-Control-Allow-Origin':'*','Content-Type':'application/json'}
         async def reply(status,body):return await route.fulfill(status=status,headers=headers,body=json.dumps(body))
         try:
+            if name=='portal_kardex_stage_read':
+                if body['p_resource']=='issues':return await reply(200,{'items':[],'has_more':False})
+                assert body['p_resource']=='record' and body['p_student']==uid
+                import portal_kardex as kardex
+                sample=copy.deepcopy(kardex.SAMPLE);sample['student'].update(id=uid,full_name=data['row']['student']['full_name']);live={**kardex.stage_data(),'record':sample,'institution':{'secretary_general_name':'Secretario de prueba'}};kardex.complete(live);value=kardex.stage_record(live);value['student']['id']=uid
+                return await reply(200,value)
             if name=='portal_kardex_read':
                 if body['p_resource'] in ['programs','issues']:return await reply(200,{'items':[],'has_more':False})
                 assert body['p_resource']=='record' and body['p_student']==uid
@@ -110,7 +116,7 @@ async def main():
         c,page,state,data=await fixture(browser,'control_escolar');await page.evaluate('location.hash="personas"');await expect(page.locator('#managementList li')).to_have_count(1);await page.get_by_role('button',name='Expediente personal',exact=True).click();await expect(page.locator('#personal-full_name')).to_be_visible();await expect(page).to_have_url(h.BASE+'/portal/panel.html#expedientes')
         await done(c,state,data,'Control can reach a specific student directly from Personas')
 
-        c,page,state,data=await fixture(browser,'control_escolar');await open_record(page,'control_escolar');await page.get_by_role('tab',name='Datos escolares',exact=True).click();await page.get_by_role('button',name='Abrir kardex de este seminarista',exact=True).click();await expect(page.locator('#kardexStudentName')).to_have_text('Alumno de prueba');await page.locator('#kardexPersonalData').click();await expect(page.locator('#personal-full_name')).to_have_value('Alumno de prueba');assert [args for name,args in data['calls'] if name=='portal_student_record_read' and args.get('p_student')==STUDENT]
+        c,page,state,data=await fixture(browser,'control_escolar');await open_record(page,'control_escolar');await page.get_by_role('tab',name='Datos escolares',exact=True).click();await page.get_by_role('button',name='Abrir kardex de este seminarista',exact=True).click();await expect(page.locator('#kardexStudentName')).to_have_text('Alumno de prueba');await page.locator('#kardexOptions summary').click();await page.locator('#kardexPersonalData').click();await expect(page.locator('#personal-full_name')).to_have_value('Alumno de prueba');assert [args for name,args in data['calls'] if name=='portal_student_record_read' and args.get('p_student')==STUDENT]
         await done(c,state,data,'personal record and Kardex link both ways to the same student')
 
         c,page,state,data=await fixture(browser);await open_record(page);await page.locator('#personal-full_name').fill('Borrador privado temporal');await visibility(page,True);await expect(page.locator('#personalGroups input')).to_have_count(0);assert 'Borrador privado temporal' not in await page.evaluate('JSON.stringify(localStorage)');await visibility(page,False);await expect(page.locator('#personal-full_name')).to_have_value('Borrador privado temporal');await expect(page.locator('#personalDirty')).to_have_text('Cambios sin guardar');await expect(page.locator('#personalStatus')).to_contain_text('Se conservaron')

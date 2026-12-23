@@ -216,7 +216,7 @@ async def main():
         await expect(page.locator('#groupFinalTable tbody tr')).to_have_count(3)
         await page.evaluate('(id) => PortalKardex.requestStudent(id)', kardex.STUDENT)
         await expect(page.locator('#kardexByStudent')).to_have_attribute('aria-pressed', 'true')
-        await expect(page.locator('#kardexPreview')).to_contain_text('KARDEX ACADÉMICO')
+        await expect(page.locator('#kardexPreview')).to_contain_text('Promedio General')
         assert not state['errors'] and not state['route_errors'], (state['errors'], state['route_errors'])
         print('PASS conflicto recuperable, periodos aislados y acceso a kardex individual', flush=True)
         await context.close()

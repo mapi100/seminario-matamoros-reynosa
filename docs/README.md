@@ -42,7 +42,7 @@ Elige la tarea que quieres realizar. Algunas guías incluyen instrucciones de in
 
 ## Boletas y kardex
 
-- [Kardex parcial y final, firmas y reimpresión](kardex.md)
+- [Kárdex por etapa, datos que requiere y reimpresión](kardex.md)
 - [Boletas semestrales y escala institucional](boletas-semestrales.md)
 - [Inscripciones vigentes en la boleta](boletas-inscripciones-vigentes.md)
 - [Curso, promedio semestral y calificaciones reprobatorias](boletas-curso-promedio.md)
