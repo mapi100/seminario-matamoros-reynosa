@@ -5,6 +5,10 @@
     min-height:165px; margin:0; padding:25px 34px;
     flex-flow:row wrap; align-content:center; justify-content:flex-start; column-gap:25px;
 }
+/* Los seminaristas ya ven muchas pinturas en sus cursos: aquí va una foto del Seminario. */
+[data-portal-role=student] #workspaceHero {
+    --welcome-image:linear-gradient(90deg,#0f1d32d8,#132b4238),url("../images/seminario_altura.jpg") center 45%/cover;
+}
 :is([data-portal-role=student],[data-portal-role=professor]) #workspaceHero > p { display:none; }
 :is([data-portal-role=student],[data-portal-role=professor]) #welcomeTitle { flex-basis:100%; font-size:33px; font-weight:600; margin:0; }
 :is([data-portal-role=student],[data-portal-role=professor]) #workspaceHero .profile-link {
