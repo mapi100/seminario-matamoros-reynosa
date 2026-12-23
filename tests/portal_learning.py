@@ -181,6 +181,30 @@ async def fixture(browser, role='student', *, mobile=False, route='inicio', data
                 else:
                     raise AssertionError('Unknown learning resource: ' + resource)
                 return await route.fulfill(status=200, headers=headers, body=json.dumps(result))
+            if path.endswith('/portal_learning_delete'):
+                data.setdefault('deletes', []).append(copy.deepcopy(args))
+                if data.get('delete_error'):
+                    return await route.fulfill(status=data['delete_error'][0], headers=headers, body=json.dumps({'code': data['delete_error'][1], 'message': 'Respuesta simulada'}))
+                kind, target, content = args['p_kind'], args['p_id'], data['course']
+                blocked = target in data.get('protected', []); topics = 0; files = []
+                if kind == 'module':
+                    row = next(m for m in content['modules'] if m['id'] == target); topics = len(row['topics'])
+                    files = [f['object_path'] for topic in row['topics'] for f in topic.get('files', [])]; group = content['modules']
+                elif kind == 'topic':
+                    group = next(m['topics'] for m in content['modules'] if any(x['id'] == target for x in m['topics']))
+                    row = next(x for x in group if x['id'] == target); files = [f['object_path'] for f in row.get('files', [])]
+                else:
+                    group = content['assignments'] if kind == 'assignment' else content['announcements'] if args['p_course'] else data['institutional_announcements']
+                    row = next(x for x in group if x['id'] == target)
+                if args['p_token'] is None:
+                    result = {'id': target, 'kind': kind, 'title': row['title'], 'blocked': blocked, 'token': 'a' * 32, 'topics': topics, 'files': len(files)}
+                else:
+                    assert args['p_token'] == 'a' * 32 and not blocked, args
+                    group.remove(row); result = {'id': target, 'deleted': True, 'paths': files}
+                return await route.fulfill(status=200, headers=headers, body=json.dumps(result))
+            if path.endswith('/portal_learning_cleanup_ack'):
+                data['cleanup_acks'] = data.get('cleanup_acks', 0) + 1
+                return await route.fulfill(status=200, headers=headers, body='0')
             if path.endswith('/portal_learning_write'):
                 data['writes'].append(copy.deepcopy(args)); data['write_started'].set()
                 if data['write_gate']:
@@ -350,7 +374,6 @@ async def main():
         await page.get_by_role('button', name='Nuevo anuncio', exact=True).click()
         await field(page, 'title', 'Anuncio creado desde el aula')
         await field(page, 'body', 'El martes revisaremos las reflexiones en clase.')
-        await page.locator('#learning-field-published').check()
         await save_dialog(page)
         await expect(page.locator('#learningContent')).to_contain_text('Anuncio creado desde el aula')
         assert data['writes'][-1]['p_course'] == COURSE
@@ -359,14 +382,12 @@ async def main():
         context, page, state, data = await fixture(browser, role='professor', route=f'curso/{COURSE}/contenido')
         await page.get_by_role('button', name='Nueva unidad', exact=True).click()
         await field(page, 'title', 'Unidad de estudio nueva')
-        await page.locator('#learning-field-published').check()
         await save_dialog(page)
         await expect(page.locator('#learningContent')).to_contain_text('Unidad de estudio nueva')
         await page.get_by_role('button', name='Agregar contenido', exact=True).first.click()
         await field(page, 'title', 'Lectura complementaria')
         await field(page, 'body', 'Material preparado para la siguiente sesión.')
         await field(page, 'url', 'https://example.org/lectura-complementaria')
-        await page.locator('#learning-field-published').check()
         await save_dialog(page)
         await expect(page.locator('#learningContent')).to_contain_text('Lectura complementaria')
         await done(context, state, data, 'Professor creates a published module and topic linked to the correct course')
@@ -376,7 +397,6 @@ async def main():
         await field(page, 'title', 'Trabajo de síntesis')
         await field(page, 'instructions', 'Redacta una síntesis con tus conclusiones.')
         await field(page, 'due_at', (datetime.now() + timedelta(days=10)).strftime('%Y-%m-%dT%H:%M'))
-        await page.locator('#learning-field-published').check()
         await save_dialog(page)
         await expect(page.locator('#learningContent')).to_contain_text('Trabajo de síntesis')
         assert data['writes'][-1]['p_data']['due_at']
@@ -505,9 +525,12 @@ async def main():
         await expect(page.locator('#learningAnnouncements')).to_contain_text('Aviso institucional en borrador')
         await page.locator('#learningAnnouncements').get_by_role('button', name='Editar anuncio', exact=True).click()
         await field(page, 'title', 'Aviso institucional publicado')
-        await page.locator('#learning-field-published').check()
         await save_dialog(page)
         await expect(page.locator('#learningAnnouncements')).to_contain_text('Aviso institucional publicado')
+        assert data['writes'][-1]['p_data']['published'] is False
+        await page.locator('#learningAnnouncements').get_by_role('button', name='Mostrar anuncio', exact=True).click()
+        await expect(page.get_by_role('button', name='Mostrar anuncio', exact=True)).to_have_count(0)
+        assert data['writes'][-1]['p_data']['published'] is True
         assert data['writes'][-1]['p_course'] is None
         data['gradebook']['students'][0]['name'] = '=FORMULA DE PRUEBA'
         await nav(page, 'calificaciones')

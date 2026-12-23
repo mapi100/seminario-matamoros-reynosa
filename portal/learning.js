@@ -13,6 +13,7 @@
     let calendarMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
     const controllers = new Set();
     const openUnits = new Set();
+    const closedUnits = new Set();
     const pendingWrites = new Set();
 
     function node(tag, value, className) {
@@ -101,7 +102,7 @@
         generation++; courseVersion++; dashboardVersion++; routeKey = undefined;
         for (const controller of controllers) controller.abort();
         controllers.clear(); dashboard = undefined; dashboardPromise = undefined; course = undefined; courseId = undefined; gradebook = undefined; pageOffset = 0;
-        pendingWrites.clear(); openUnits.clear();
+        pendingWrites.clear(); openUnits.clear(); closedUnits.clear();
         closeModal(true);
         window.PortalLearningFiles?.clear();
         window.PortalContentFiles?.clear();
@@ -122,14 +123,19 @@
         const heading = node("div", undefined, "learning-row-heading");
         heading.append(node("h3", item.title));
         if (item.pinned) heading.append(badge("Fijado", "pinned"));
-        if (item.published === false) heading.append(badge("Borrador", "draft"));
+        if (item.published === false) heading.append(badge("Oculto", "draft"));
         article.append(heading);
         window.PortalAvatars?.author(article,item.id);
         const details = [item.course_name || (item.course_id === null ? "Comunidad del Seminario" : ""), item.published_at ? date(item.published_at) : ""].filter(Boolean).join(" · ");
         if (details) article.append(paragraph(details, "learning-meta"));
         article.append(paragraph(item.body));
         if (item.course_id && !edit) article.append(link("Ir al curso", coursePath(item.course_id, "anuncios"), "learning-text-link"));
-        if (edit) article.append(button("Editar anuncio", () => announcementDialog(item, targetCourse), "learning-button secondary"));
+        if (edit) {
+            const actions = node("div", undefined, "learning-actions");
+            if (item.published === false) actions.append(button("Mostrar anuncio", event => void setPublished(event.currentTarget, "announcement_save", item, true, targetCourse), "learning-button secondary"));
+            actions.append(button("Editar anuncio", () => announcementDialog(item, targetCourse), "learning-button secondary"), button("Eliminar anuncio", () => void deleteDialog("announcement", item, targetCourse), "learning-button secondary"));
+            article.append(actions);
+        }
         return article;
     }
     function renderAnnouncements(target, items, compact = false) {
@@ -205,7 +211,7 @@
             widgetHeader(announcements, "Anuncios", profile.role === "control_escolar" ? button("Nuevo anuncio", () => announcementDialog({}, null), "learning-button compact") : null);
             const institutional = profile.role === "control_escolar" && validCollection(dashboard.institutional_announcements, 200) ? dashboard.institutional_announcements : [];
             if (institutional.length) {
-                announcements.append(paragraph("Anuncios institucionales: publicados y borradores", "learning-meta"));
+                announcements.append(paragraph("Anuncios institucionales", "learning-meta"));
                 for (const item of institutional) announcements.append(announcementCard(item, true, null));
             }
             const institutionalIds = new Set(institutional.map(item => item.id));
@@ -260,6 +266,7 @@
     }
     function courseHeading() {
         $("learningRoot").dataset.learningTab = tab;
+        $("learningRoot").toggleAttribute("data-staff", canManage());
         window.PortalCourseColors?.apply($("learningRoot"), course.course.code, course.course.period_name);
         $("learningCourseTitle").textContent = course.course.name;
         if (window.PortalCourseGroups) window.PortalCourseGroups.bind($("learningCourseCode"), course.course.code, course.course.period_name);
@@ -289,6 +296,8 @@
             if (key === tab) item.setAttribute("aria-current", "page");
             nav.append(item);
         }
+        const current = nav.querySelector("[aria-current=page]");
+        if (canManage() && current) nav.scrollLeft += current.getBoundingClientRect().left - nav.getBoundingClientRect().left - 90;
         document.title = course.course.name + " | Portal del Seminario";
     }
     function toolbar(target, heading, actions = []) {
@@ -305,7 +314,7 @@
             const done = module.topics.filter(item => item.completed).length;
             const progress = document.createElement("progress"); progress.max = module.topics.length || 1; progress.value = done; progress.setAttribute("aria-label", "Progreso de " + module.title);
             info.append(progress, paragraph(done + " / " + module.topics.length + " temas completados", "learning-meta"));
-        } else info.append(paragraph(module.topics.length + " temas" + (module.published === false ? " · Borrador" : ""), "learning-meta"));
+        } else info.append(paragraph(module.topics.length + " temas" + (module.published === false ? " · Oculta" : ""), "learning-meta"));
         card.append(picture, info); return card;
     }
     function renderHome(target) {
@@ -341,7 +350,237 @@
         else empty(article, canManage() ? "Agrega los objetivos, contenidos, criterios de evaluación y recursos de tu curso." : "El profesor todavía no ha publicado el programa del curso.");
         target.append(article);
     }
+    // Pantallas de quien administra el curso. El alumnado conserva las suyas.
+    const icons = {
+        plus: "M12 5v14M5 12h14", edit: "M4 20h4L19 9l-4-4L4 16zM13 7l4 4",
+        trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5", file: "M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6",
+        link: "M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1",
+        text: "M5 6h14M5 11h14M5 16h9", down: "M6 9l6 6 6-6",
+        eye: "M2 12c3-5 6-7 10-7s7 2 10 7c-3 5-6 7-10 7s-7-2-10-7zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"
+    };
+    function icon(name) {
+        const space = "http://www.w3.org/2000/svg", image = document.createElementNS(space, "svg"), path = document.createElementNS(space, "path");
+        image.setAttribute("viewBox", "0 0 24 24"); image.setAttribute("aria-hidden", "true"); path.setAttribute("d", icons[name]); image.append(path); return image;
+    }
+    function staffButton(label, name, kind, action, about) {
+        const element = button("", action, "staff-btn " + kind);
+        if (name) element.append(icon(name));
+        element.append(node("span", label)); element.setAttribute("aria-label", about ? label + ": " + about : label); return element;
+    }
+    function staffHeading(target, title, text, ...actions) {
+        const row = node("div", undefined, "staff-head"), info = node("div"); info.append(node("h2", title));
+        if (text) info.append(node("p", text));
+        const controls = node("div", undefined, "staff-acts"); controls.append(...actions); row.append(info, controls); target.append(row);
+    }
+    function pill(text, kind = "") { return node("span", text, "staff-pill " + kind); }
+    function many(count, one, several) { return count + " " + (count === 1 ? one : several); }
+    // Lo que ya existía sin publicar no se publica solo: se muestra como oculto.
+    function showButton(action, row, about) { return staffButton("Mostrar", "eye", "quiet", event => void setPublished(event.currentTarget, action, row, true), about); }
+    function publishData(action, row, published) {
+        const keys = { announcement_save: ["title", "body", "pinned"], module_save: ["title", "position"], topic_save: ["module_id", "title", "body", "url", "position"],
+            assignment_save: ["title", "instructions", "due_at", "allow_late"] }[action];
+        const data = { id: row.id, revision: row.revision || 0, published };
+        for (const key of keys) if (row[key] !== undefined && row[key] !== null) data[key] = row[key];
+        return data;
+    }
+    async function setPublished(control, action, row, published, id = courseId) {
+        if (!active || control.disabled || (id === null ? profile?.role !== "control_escolar" : !canManage())) return;
+        const current = generation; control.disabled = true;
+        try {
+            await write(action, id, publishData(action, row, published));
+            if (!active || current !== generation) return;
+            closeModal(true); if (id === null) { dashboardPromise = loadDashboard(); return; }
+            if (courseId === id) { await refreshCourse(); if (active && current === generation) note(published ? "Ya es visible para los seminaristas." : "Quedó oculta. Sus entregas y calificaciones se conservan.", "success"); }
+        } catch (error) {
+            if (!active || current !== generation || unauthorized(error)) return;
+            control.disabled = false; note(writeError(error), "error", $("learningDialogMessage") || $("learningStatus"));
+        }
+    }
+    function topicKind(topic) { return topic.files?.length ? "file" : topic.url ? "link" : "text"; }
+    function renderStaffModules(target, selectedItem) {
+        const unit = course.modules.find(module => module.topics.some(topic => topic.id === selectedItem));
+        if (unit) return renderStaffTopic(target, unit, unit.topics.find(topic => topic.id === selectedItem));
+        staffHeading(target, "Contenido del curso", "Organiza tu materia en unidades y agrega lecturas, archivos o enlaces.", staffButton("Nueva unidad", "plus", "", () => moduleDialog()));
+        if (!course.modules.length) { const card = node("section", undefined, "staff-card"); card.append(node("p", "Todavía no hay unidades. Crea la primera para agregar tus materiales.", "staff-none first")); target.append(card); }
+        for (const module of course.modules) {
+            const card = node("section", undefined, "staff-card staff-unit"), heading = node("div", undefined, "staff-unit-head"), body = node("div");
+            card.id = "staff-unit-" + module.id; body.id = "staff-unit-body-" + module.id;
+            const toggle = button("", () => { const open = body.hidden; body.hidden = !open; card.dataset.open = String(open); toggle.setAttribute("aria-expanded", String(open)); if (open) closedUnits.delete(module.id); else closedUnits.add(module.id); }, "staff-toggle");
+            const chevron = node("span", undefined, "staff-chev"); chevron.append(icon("down"));
+            const info = node("span", undefined, "staff-main"), title = node("h3", module.title), details = node("span", undefined, "staff-sub");
+            details.append(node("span", many(module.topics.length, "contenido", "contenidos"))); if (module.published === false) details.append(pill("Oculta", "wait"));
+            info.append(title, details); toggle.append(chevron, info);
+            if (module.id === selectedItem) closedUnits.delete(module.id);
+            body.hidden = closedUnits.has(module.id); card.dataset.open = String(!body.hidden);
+            toggle.setAttribute("aria-expanded", String(!body.hidden)); toggle.setAttribute("aria-controls", body.id);
+            const actions = node("div", undefined, "staff-acts");
+            actions.append(staffButton("Agregar contenido", "plus", "line", () => topicDialog({}, module)));
+            if (module.published === false) actions.append(showButton("module_save", module, module.title));
+            actions.append(staffButton("Editar", "edit", "quiet", () => moduleDialog(module), module.title), staffButton("Eliminar", "trash", "quiet red", () => void deleteDialog("module", module), module.title));
+            heading.append(toggle, actions); card.append(heading);
+            if (!module.topics.length) body.append(node("p", "Esta unidad está vacía. Agrega una lectura, un archivo o un enlace.", "staff-none"));
+            else {
+                const list = node("ul", undefined, "staff-rows");
+                for (const topic of module.topics) {
+                    const row = node("li", undefined, "staff-row"), tile = node("span", undefined, "staff-tile"), content = node("div", undefined, "staff-main"), meta = node("p", undefined, "staff-sub");
+                    tile.append(icon(topicKind(topic)));
+                    meta.append(node("span", topic.files?.length ? many(topic.files.length, "archivo", "archivos") : topic.url ? "Enlace" : "Texto")); if (topic.published === false) meta.append(pill("Oculto", "wait"));
+                    content.append(link(topic.title, coursePath(courseId, "contenido", topic.id), "staff-link"), meta);
+                    const controls = node("div", undefined, "staff-acts");
+                    if (topic.published === false) controls.append(showButton("topic_save", { ...topic, module_id: module.id }, topic.title));
+                    controls.append(staffButton("Editar", "edit", "quiet", () => topicDialog(topic, module), topic.title), staffButton("Eliminar", "trash", "quiet red", () => void deleteDialog("topic", topic), topic.title));
+                    row.append(tile, content, controls); list.append(row);
+                }
+                body.append(list);
+            }
+            card.append(body); target.append(card);
+        }
+        if (selectedItem) $("staff-unit-" + selectedItem)?.scrollIntoView({ block: "nearest" });
+    }
+    function renderStaffTopic(target, module, topic) {
+        target.append(link("← Contenido del curso", coursePath(courseId, "contenido"), "staff-back"));
+        const actions = [staffButton("Editar", "edit", "line", () => topicDialog(topic, module), topic.title), staffButton("Eliminar", "trash", "line red", () => void deleteDialog("topic", topic), topic.title)];
+        if (topic.published === false) actions.unshift(showButton("topic_save", { ...topic, module_id: module.id }, topic.title));
+        staffHeading(target, topic.title, module.title + (topic.published === false ? " · Oculto" : ""), ...actions);
+        const card = node("article", undefined, "staff-card staff-topic");
+        if (topic.body) card.append(node("p", topic.body, "staff-text"));
+        const resource = external("Abrir enlace ↗", topic.url); if (resource) { resource.className = "staff-link"; const row = node("p"); row.append(resource); card.append(row); }
+        if (Array.isArray(topic.files) && topic.files.length) { const files = node("div"); card.append(files); target.append(card); window.PortalContentFiles?.render(files, { courseId, topicId: topic.id, items: topic.files, edit: false, preview: true }); }
+        if (!topic.body && !resource && !topic.files?.length) card.append(node("p", "Este contenido todavía no tiene texto, enlaces ni archivos.", "staff-text"));
+        target.append(card);
+    }
+    function renderStaffAnnouncements(target) {
+        staffHeading(target, "Anuncios", "Tus seminaristas los ven al entrar a su portal.", staffButton("Nuevo anuncio", "plus", "", () => announcementDialog()));
+        if (!course.announcements.length) { const card = node("section", undefined, "staff-card"); card.append(node("p", "Todavía no hay anuncios en este curso.", "staff-none first")); target.append(card); }
+        for (const item of course.announcements) {
+            const card = node("article", undefined, "staff-card staff-ann"), details = node("p", undefined, "staff-sub"), content = node("div", undefined, "staff-main");
+            details.append(node("span", item.published === false ? "Los seminaristas no lo ven" : "Publicado el " + date(item.published_at)));
+            if (item.pinned) details.append(pill("Fijado al inicio", "pin")); if (item.published === false) details.append(pill("Oculto", "wait"));
+            content.append(node("h3", item.title), details); window.PortalAvatars?.author(content, item.id); content.append(node("p", item.body, "staff-text"));
+            const actions = node("div", undefined, "staff-ann-foot");
+            if (item.published === false) actions.append(showButton("announcement_save", item, item.title));
+            actions.append(staffButton("Editar", "edit", "quiet", () => announcementDialog(item), item.title), staffButton("Eliminar", "trash", "quiet red", () => void deleteDialog("announcement", item), item.title));
+            card.append(content, actions); target.append(card);
+        }
+    }
+    const activityTypes = [["tasks", "Tarea"], ["exams", "Examen"], ["projects", "Proyecto"], ["participation", "Participación"], ["practice", "Práctica sin valor"]];
+    function activityName(item) { return (activityTypes.find(([value]) => value === item.grading_category) || activityTypes[0])[1]; }
+    function isPast(item) { return Boolean(item.due_at) && Date.parse(item.due_at) < Date.now(); }
+    function staffTaskPill(item) {
+        if (item.published === false) return pill("Oculta", "wait");
+        if (item.requires_submission === false) return pill("Sin entrega");
+        if (!isPast(item)) return pill("Abierta", "ok");
+        return item.allow_late === false ? pill("Cerrada") : pill("Acepta entregas tardías", "wait");
+    }
+    function renderStaffTasks(target) {
+        staffHeading(target, "Tareas", "Crea actividades y revisa sus fechas de entrega.", link("Calificaciones y ponderaciones", coursePath(courseId, "calificaciones"), "staff-btn line"), staffButton("Nueva tarea", "plus", "", () => assignmentDialog()));
+        if (!course.assignments.length) { const card = node("section", undefined, "staff-card"); card.append(node("p", "Todavía no hay tareas. Crea la primera y pon su fecha de entrega.", "staff-none first")); target.append(card); return; }
+        const when = item => item.due_at ? Date.parse(item.due_at) : Infinity;
+        const next = course.assignments.filter(item => !isPast(item)).sort((a, b) => when(a) === when(b) ? 0 : when(a) - when(b)), past = course.assignments.filter(isPast).sort((a, b) => when(b) - when(a));
+        for (const [title, items] of [["Próximas", next], ["Con fecha vencida", past]]) {
+            if (!items.length) continue;
+            const card = node("section", undefined, "staff-card");
+            for (const item of items) {
+                const row = node("article", undefined, "staff-task"), day = node("div", undefined, "staff-day"), info = node("div", undefined, "staff-main"), details = node("p", undefined, "staff-sub");
+                if (item.due_at) { const value = new Date(item.due_at); day.append(node("b", value.getDate()), node("span", new Intl.DateTimeFormat("es-MX", { month: "short" }).format(value))); }
+                else day.append(node("span", "Sin fecha"));
+                day.setAttribute("aria-hidden", "true");
+                details.append(node("span", activityName(item) + " · " + date(item.due_at)), staffTaskPill(item));
+                info.append(link(item.title, coursePath(courseId, "tareas", item.id), "staff-link"), details);
+                const actions = node("div", undefined, "staff-acts");
+                if (item.published === false) actions.append(showButton("assignment_save", item, item.title));
+                else actions.append(staffButton("Ver", "file", "quiet", () => { location.hash = coursePath(courseId, "tareas", item.id); }, item.title));
+                actions.append(staffButton("Editar", "edit", "quiet", () => assignmentDialog(item), item.title), staffButton("Eliminar", "trash", "quiet red", () => void deleteDialog("assignment", item), item.title));
+                row.append(day, info, actions); card.append(row);
+            }
+            target.append(node("h3", title, "staff-group"), card);
+        }
+    }
+    function renderStaffAssignment(target, assignment) {
+        target.append(link("← Todas las tareas", coursePath(courseId, "tareas"), "staff-back"));
+        const actions = [staffButton("Editar", "edit", "line", () => assignmentDialog(assignment), assignment.title), staffButton("Eliminar", "trash", "line red", () => void deleteDialog("assignment", assignment), assignment.title)];
+        if (assignment.published === false) actions.unshift(showButton("assignment_save", assignment, assignment.title));
+        staffHeading(target, assignment.title, activityName(assignment) + " · " + date(assignment.due_at), ...actions);
+        const card = node("article", undefined, "staff-card staff-topic"); card.append(staffTaskPill(assignment), node("h3", "Instrucciones", "staff-group"), node("p", assignment.instructions || "No se han agregado instrucciones.", "staff-text"), link("Evaluar entregas", coursePath(courseId, "calificaciones"), "staff-btn"));
+        target.append(card);
+    }
+    async function removeRow(kind, id, row, token) {
+        const response = await window.PortalAuth.getClient().rpc("portal_learning_delete", { p_kind: kind, p_course: id, p_id: row.id, p_token: token }).retry(false);
+        if (response.error) throw { ...response.error, status: response.status };
+        const value = response.data;
+        if (value?.id !== row.id || (token ? value.deleted !== true || !Array.isArray(value.paths) : typeof value.blocked !== "boolean" || !/^[0-9a-f]{32}$/.test(value.token || ""))) throw new Error("El servidor no confirmó la eliminación");
+        return value;
+    }
+    async function cleanFiles(paths) {
+        // Solo rutas que el servidor puso en la cola. Si falla, Control Escolar puede completarlo.
+        try {
+            const client = window.PortalAuth.getClient();
+            for (let start = 0; start < paths.length; start += 100) await client.storage.from("portal-content").remove(paths.slice(start, start + 100));
+            await client.rpc("portal_learning_cleanup_ack").retry(false);
+        } catch { /* La cola conserva lo pendiente. */ }
+    }
+    function deleteError(error) {
+        if (["PGRST202", "42883"].includes(error?.code)) return "La opción de eliminar todavía no está activada en la base de datos.";
+        if (error?.code === "PT409") return "Algo cambió mientras revisabas. Cierra esta ventana, actualiza el curso y vuelve a intentarlo.";
+        if (error?.code === "22023" && typeof error.message === "string" && error.message.length <= 300) return error.message;
+        return "No se pudo confirmar. Cierra esta ventana y actualiza el curso antes de volver a intentarlo.";
+    }
+    async function deleteDialog(kind, row, targetCourse = courseId) {
+        if (targetCourse === null ? profile?.role !== "control_escolar" : !canManage()) return;
+        const names = { announcement: "este anuncio", module: "esta unidad", topic: "este contenido", assignment: "esta tarea" }, current = generation;
+        const dialog = openDialog("¿Eliminar " + names[kind] + "?", () => {}); modal.classList.add("staff-dialog"); modal.setAttribute("role", "alertdialog");
+        const body = node("div", undefined, "staff-del"), cancel = staffButton("Cancelar", "", "line", () => closeModal());
+        const confirm = staffButton("Eliminar", "trash", "redfill", () => void remove()); confirm.disabled = true;
+        body.append(node("p", "Revisando «" + row.title + "»…")); dialog.fields.append(body); dialog.actions.replaceChildren(cancel, confirm); dialog.open(); cancel.focus();
+        const live = () => active && current === generation && dialog.token === modalToken;
+        let token;
+        try {
+            const info = await removeRow(kind, targetCourse, row, null); if (!live()) return;
+            if (info.blocked) {
+                $("learningDialogTitle").textContent = "Esta tarea no se puede eliminar";
+                body.replaceChildren(node("p", "«" + row.title + "» ya tiene entregas o calificaciones, o forma parte de los criterios de evaluación. Para no perder el trabajo de tus seminaristas, el portal no permite borrarla."));
+                cancel.lastChild.textContent = "Cerrar"; cancel.setAttribute("aria-label", "Cerrar");
+                if (row.published === false) { body.append(node("p", "Ya está oculta: los seminaristas no la ven.", "safe")); confirm.remove(); }
+                else { body.append(node("p", "Puedes ocultarla: dejarán de verla y sus entregas y calificaciones se conservan.", "safe")); confirm.replaceWith(staffButton("Ocultar tarea", "eye", "", event => void setPublished(event.currentTarget, "assignment_save", row, false))); }
+                return;
+            }
+            token = info.token; body.replaceChildren(node("p", "Se eliminará «" + info.title + "»" + (kind === "module" && info.topics ? " con todo lo que contiene:" : ".")));
+            const list = node("ul");
+            if (kind === "module" && info.topics) list.append(node("li", many(info.topics, "contenido", "contenidos")));
+            if (info.files) list.append(node("li", many(info.files, "archivo adjunto", "archivos adjuntos")));
+            if (list.children.length) body.append(list);
+            body.append(node("p", "No se puede deshacer.", "warn")); confirm.disabled = false;
+        } catch (error) { if (live() && !unauthorized(error)) { body.replaceChildren(node("p", "«" + row.title + "» no se ha eliminado.")); note(deleteError(error), "error", dialog.message); } }
+        async function remove() {
+            if (!live() || modalBusy || !token || confirm.disabled) return;
+            modalBusy = true; confirm.disabled = cancel.disabled = true; note("Eliminando…", "", dialog.message);
+            try {
+                const result = await removeRow(kind, targetCourse, row, token);
+                if (result.paths.length) await cleanFiles(result.paths);
+                if (!live()) return;
+                modalBusy = false; closeModal(true);
+                if (targetCourse === null) { dashboardPromise = loadDashboard(); return; }
+                if (courseId !== targetCourse) return;
+                const section = { announcement: "anuncios", module: "contenido", topic: "contenido", assignment: "tareas" }[kind];
+                if (location.hash.endsWith("/" + row.id)) { routeKey = targetCourse + "/" + section + "/"; tab = section; history.replaceState(null, "", coursePath(targetCourse, section)); }
+                await refreshCourse(); if (active && current === generation) note("Se eliminó «" + row.title + "».", "success");
+            } catch (error) {
+                if (!live() || unauthorized(error)) return;
+                modalBusy = false; cancel.disabled = false; note(deleteError(error), "error", dialog.message);
+            }
+        }
+    }
+    function staffForm(dialog, kind, name, row, targetCourse = courseId) {
+        modal.classList.add("staff-dialog");
+        const cancel = dialog.actions.lastChild; dialog.submit.className = "staff-btn"; cancel.className = "staff-btn line"; dialog.actions.replaceChildren(cancel, dialog.submit);
+        if (row.id) dialog.actions.prepend(staffButton("Eliminar " + name, "trash", "quiet red first", () => { if (!modalBusy) void deleteDialog(kind, row, targetCourse); }));
+        const switches = dialog.fields.querySelectorAll(".learning-checkbox");
+        if (switches.length) { const group = node("div", undefined, "staff-switches"); group.append(...switches); dialog.fields.append(group); }
+    }
+    // Al crear se publica siempre; al editar se respeta si estaba oculto.
+    function withPublished(row, data) { return { ...data, published: row.id ? row.published !== false : true }; }
     function renderModules(target, selectedItem) {
+        if (canManage()) return renderStaffModules(target, selectedItem);
         if (!course.modules.length) {
             toolbar(target, "Contenido", canManage() ? [button("Nueva unidad", () => moduleDialog())] : []);
             return empty(target, "Este curso todavía no tiene unidades publicadas.");
@@ -450,6 +689,7 @@
             if (assignment) return renderAssignment(target, assignment);
             note("La tarea solicitada no está disponible en este curso.", "error");
         }
+        if (canManage()) return renderStaffTasks(target);
         toolbar(target, "Tareas", canManage() ? [button("Nueva tarea", () => assignmentDialog()), link("Calificaciones y ponderaciones", coursePath(courseId, "calificaciones"), "learning-button secondary")] : [link("Ver mis promedios", coursePath(courseId, "mis-notas"), "learning-button secondary")]);
         if (!course.assignments.length) return empty(target, canManage() ? "Crea la primera tarea y establece su fecha de entrega." : "Tu profesor todavía no ha publicado tareas.");
         const list = node("div", undefined, "learning-assignment-list");
@@ -466,6 +706,7 @@
         target.append(list);
     }
     function renderAssignment(target, assignment) {
+        if (canManage()) return renderStaffAssignment(target, assignment);
         target.append(link("← Todas las tareas", coursePath(courseId, "tareas"), "learning-back"));
         toolbar(target, assignment.title, canManage() ? [button("Editar tarea", () => assignmentDialog(assignment)), link("Evaluar entregas", coursePath(courseId, "calificaciones"), "learning-button secondary")] : []);
         const article = node("article", undefined, "learning-card");
@@ -496,10 +737,11 @@
         } else if (canManage()) target.append(paragraph("Abre el libro de calificaciones para revisar las entregas de cada seminarista, guardar borradores y publicar resultados.", "learning-meta"));
     }
     function renderCourseAnnouncements(target) {
+        if (canManage()) return renderStaffAnnouncements(target);
         toolbar(target, "Anuncios del curso", canManage() ? [button("Nuevo anuncio", () => announcementDialog())] : []);
         const wrapper = node("section", undefined, "learning-card"); renderAnnouncements(wrapper, course.announcements); target.append(wrapper);
     }
-    function weightedContext() { return { courseId, canManage: canManage(), onUnauthorized: unauthorized, refresh: refreshCourse, newAssignment: category => assignmentDialog({ grading_category: category, requires_submission: !["exams", "participation"].includes(category) }) }; }
+    function weightedContext() { return { courseId, canManage: canManage(), onUnauthorized: unauthorized, refresh: refreshCourse, newAssignment: category => assignmentDialog({ grading_category: category }) }; }
     function renderOwnGrades(target) {
         if (window.PortalWeightedGrades) { void window.PortalWeightedGrades.render(target, weightedContext()); return; }
         toolbar(target, "Mis calificaciones");
@@ -705,7 +947,7 @@
     async function loadCourse(id, selectedTab, selectedItem) {
         const operation = ++courseVersion, current = generation;
         const changedCourse = courseId !== id;
-        courseId = id; course = undefined; gradebook = undefined; pageOffset = 0; if (changedCourse) openUnits.clear();
+        courseId = id; course = undefined; gradebook = undefined; pageOffset = 0; if (changedCourse) { openUnits.clear(); closedUnits.clear(); }
         skeleton();
         try {
             const data = await request("course", id, 0, 100);
@@ -848,11 +1090,11 @@
     }
     function announcementDialog(row = {}, targetCourse = courseId) {
         if (targetCourse === null ? profile?.role !== "control_escolar" : !canManage()) return;
-        const dialog = openDialog(row.id ? "Editar anuncio" : targetCourse === null ? "Nuevo anuncio institucional" : "Nuevo anuncio", (form, token) => submitModal("announcement_save", targetCourse, editData(row, values(form)), token));
+        const dialog = openDialog(row.id ? "Editar anuncio" : targetCourse === null ? "Nuevo anuncio institucional" : "Nuevo anuncio", (form, token) => submitModal("announcement_save", targetCourse, editData(row, withPublished(row, values(form))), token));
         field(dialog.fields, "title", "Título", { required: true, value: row.title });
         field(dialog.fields, "body", "Mensaje del anuncio", { required: true, textarea: true, value: row.body });
-        field(dialog.fields, "pinned", "Fijar al inicio", { type: "checkbox", value: row.pinned });
-        field(dialog.fields, "published", "Publicar anuncio", { type: "checkbox", value: row.published !== false }); dialog.open();
+        field(dialog.fields, "pinned", "Fijar al inicio", { type: "checkbox", value: row.pinned, help: "Se muestra arriba de los demás anuncios." });
+        staffForm(dialog, "announcement", "anuncio", row, targetCourse); dialog.open();
     }
     function syllabusDialog() {
         if (!canManage()) return;
@@ -862,13 +1104,13 @@
     function moduleDialog(row = {}) {
         if (!canManage()) return;
         const targetCourse = courseId, current = generation;
-        const dialog = openDialog(row.id ? "Editar unidad" : "Nueva unidad", (form, token) => submitModal("module_save", targetCourse, editData(row, values(form)), token, async result => {
+        const dialog = openDialog(row.id ? "Editar unidad" : "Nueva unidad", (form, token) => submitModal("module_save", targetCourse, editData(row, withPublished(row, values(form))), token, async result => {
             await refreshCourse();
             if (!row.id && active && current === generation && courseId === targetCourse) location.hash = coursePath(targetCourse, "contenido", result.id);
         }));
         field(dialog.fields, "title", "Nombre de la unidad", { required: true, value: row.title });
         field(dialog.fields, "position", "Orden", { type: "number", required: true, value: row.position ?? course.modules.length + 1, max: 10000 });
-        field(dialog.fields, "published", "Publicar unidad", { type: "checkbox", value: row.published !== false }); dialog.open();
+        staffForm(dialog, "module", "unidad", row); dialog.open();
     }
     function topicDialog(row = {}, module) {
         if (!canManage()) return;
@@ -877,7 +1119,7 @@
         const dialog = openDialog(row.id ? "Editar contenido" : "Agregar contenido", async (form, token) => {
             if (!files) { note("No se pudo cargar la opción de archivos. Recarga el portal.", "error", dialog.message); return; }
             if (!files.validate()) return;
-            const data = values(form);
+            const data = withPublished(row, values(form));
             if (data.url && !safeURL(data.url)) { note("Introduce un enlace completo que comience con https:// o http://.", "error", dialog.message); return; }
             modalBusy = true; dialog.submit.disabled = true; form.setAttribute("aria-busy", "true");
             note(savedTopic ? "Reintentando los archivos pendientes…" : "Guardando contenido…", "", dialog.message);
@@ -890,8 +1132,7 @@
                 }
                 await files.uploadTo(savedTopic.id);
                 if (!active || current !== generation || token !== modalToken) return;
-                openUnits.add(module.id); modalBusy = false; closeModal(); await refreshCourse();
-                if (active && current === generation && courseId === targetCourse && tab === "contenido") location.hash = coursePath(targetCourse, "contenido", savedTopic.id);
+                closedUnits.delete(module.id); modalBusy = false; closeModal(); await refreshCourse();
                 if (active && current === generation) note("Contenido y archivos guardados.", "success");
             } catch (error) {
                 if (!active || current !== generation || token !== modalToken || (error?.source !== "storage" && unauthorized(error))) return;
@@ -907,7 +1148,7 @@
         const area = node("div"); dialog.fields.append(area);
         const files = window.PortalContentFiles?.render(area, {courseId:targetCourse,topicId:row.id,items:row.files || [],edit:true});
         field(dialog.fields, "position", "Orden", {type:"number",required:true,value:row.position ?? module.topics.length + 1,max:10000});
-        field(dialog.fields, "published", "Publicar contenido", {type:"checkbox",value:row.published !== false}); dialog.open();
+        staffForm(dialog, "topic", "contenido", row); dialog.open();
     }
     function localDate(value) {
         if (!value || !Number.isFinite(Date.parse(value))) return "";
@@ -915,19 +1156,23 @@
     }
     function assignmentDialog(row = {}) {
         if (!canManage()) return;
+        const type = row.grading_category || "tasks";
+        // Solo Examen se califica sin entrega. Una actividad existente conserva su forma de entrega mientras no cambie de tipo.
+        const needsWork = () => row.id && select.value === type ? row.requires_submission !== false : select.value !== "exams";
         const dialog = openDialog(row.id ? "Editar tarea" : "Nueva tarea", (form, token) => {
-            const data = values(form); data.due_at = data.due_at ? new Date(data.due_at).toISOString() : null; return submitModal("assignment_save", courseId, editData(row, data), token);
+            const data = withPublished(row, values(form)); data.due_at = data.due_at ? new Date(data.due_at).toISOString() : null; data.requires_submission = needsWork();
+            return submitModal("assignment_save", courseId, editData(row, data), token);
         });
-        const group = node("div", undefined, "learning-field"), label = node("label", "Tipo de actividad"), select = node("select");
-        select.id = "learning-field-grading_category"; select.name = "grading_category"; label.htmlFor = select.id;
-        for (const [value, caption] of [["tasks", "Tarea"], ["exams", "Examen"], ["projects", "Proyecto"], ["participation", "Participación"], ["practice", "Práctica sin valor"]]) { const option = node("option", caption); option.value = value; select.append(option); }
-        select.value = row.grading_category || "tasks"; group.append(label, select); dialog.fields.append(group);
-        field(dialog.fields, "requires_submission", "El seminarista debe entregar un trabajo en el portal", { type: "checkbox", value: row.requires_submission !== false, help: "Desmárcalo para exámenes presenciales o participación. Las ponderaciones se revisan en Configurar evaluación." });
-        field(dialog.fields, "title", "Título de la tarea", { required: true, value: row.title });
+        field(dialog.fields, "title", "Título", { required: true, value: row.title });
         field(dialog.fields, "instructions", "Instrucciones", { textarea: true, value: row.instructions });
-        field(dialog.fields, "due_at", "Fecha y hora de entrega", { type: "datetime-local", value: localDate(row.due_at), help: "Se utiliza la zona horaria de tu dispositivo." });
-        field(dialog.fields, "allow_late", "Permitir entregas fuera de plazo", { type: "checkbox", value: row.allow_late !== false });
-        field(dialog.fields, "published", "Publicar tarea", { type: "checkbox", value: row.published !== false }); dialog.open();
+        const pair = node("div", undefined, "staff-two"), group = node("div", undefined, "learning-field"), label = node("label", "Tipo de actividad"), select = node("select");
+        select.id = "learning-field-grading_category"; select.name = "grading_category"; label.htmlFor = select.id;
+        for (const [value, caption] of activityTypes) { const option = node("option", caption); option.value = value; select.append(option); }
+        select.value = type; group.append(label, select); pair.append(group); dialog.fields.append(pair);
+        field(pair, "due_at", "Fecha de entrega", { type: "datetime-local", value: localDate(row.due_at), help: "Se utiliza la zona horaria de tu dispositivo." });
+        field(dialog.fields, "allow_late", "Aceptar entregas tardías", { type: "checkbox", value: row.allow_late !== false, help: "Quedan marcadas como tardías." });
+        staffForm(dialog, "assignment", "tarea", row);
+        const late = dialog.fields.querySelector(".staff-switches"), sync = () => { late.hidden = !needsWork(); }; select.addEventListener("change", sync); sync(); dialog.open();
     }
     function submissionDialog(assignment) {
         if (profile?.role !== "student") return;

@@ -63,7 +63,7 @@ async def fixture(browser,role='professor',mobile=False,with_file=False):
             if 'Target page, context or browser has been closed' not in str(error):extra['errors'].append(str(error))
             await route.abort()
     await context.route(h.API+'/**',route_api)
-    if mobile:await page.locator('.learning-outline-title').click()  # En celular el índice empieza plegado.
+    if mobile and role=='student':await page.locator('.learning-outline-title').click()  # En celular el índice empieza plegado.
     await expect(page.get_by_role('button',name='Nueva unidad',exact=True)).to_be_visible() if role!='student' else await expect(page.locator('#learningRoot')).to_be_visible()
     return context,page,state,data,extra
 
@@ -77,9 +77,11 @@ async def add(page,name='Tema con archivos'):
 async def choose(page,files):
     await page.locator('#learningDialog input[type=file]').set_input_files(files)
 
-async def open_topic(page,data):
+async def open_topic(page,data,staff=False):
     # El lector sustituyó a los temas desplegables: se elige el tema en el índice.
     title=data['course']['modules'][0]['topics'][0]['title']
+    if staff:
+        await page.locator('.staff-row').get_by_role('link',name=title,exact=True).click();await expect(page.locator('.staff-head h2')).to_have_text(title);return
     await page.locator('.learning-outline-topic').filter(has_text=title).click()
     await expect(page.locator('.learning-outline-topic[aria-current=page]')).to_contain_text(title)
     await expect(page.locator('.learning-reader h2')).to_have_text(title)
@@ -92,6 +94,7 @@ async def main():
             await add(page);await page.locator('#learning-field-url').fill('https://example.org/lectura');await choose(page,[{'name':'Guía.docx','mimeType':DOC,'buffer':b'word fixture'},{'name':'Lectura.pdf','mimeType':'application/pdf','buffer':b'%PDF fixture'}]);await page.locator('#learningSave').click();await expect(page.locator('#learningDialog')).to_have_count(0)
             topic=data['course']['modules'][0]['topics'][-1];assert len(topic['files'])==2 and topic['url']=='https://example.org/lectura'
             assert len([r for r in data['writes'] if r['p_action']=='topic_save'])==1
+            await expect(page.locator('.staff-row').last).to_contain_text('2 archivos');await page.locator('.staff-row').last.get_by_role('link').click()
             await expect(page.get_by_role('button',name='Descargar Guía.docx',exact=True)).to_be_visible()
             await done(c,state,data,x,role+' creates one topic with Word, PDF and a link')
 
@@ -122,7 +125,7 @@ async def main():
         await done(c,state,data,x,'student downloads published material through authenticated Storage API')
 
         c,page,state,data,x=await fixture(browser,with_file=True)
-        await open_topic(page,data);await page.get_by_role('button',name='Editar contenido',exact=True).click();await expect(page.locator('#learningDialog .content-file-message')).to_contain_text('1 archivos')
+        await open_topic(page,data,True);await page.locator('.staff-head').get_by_role('button',name='Editar').click();await expect(page.locator('#learningDialog .content-file-message')).to_contain_text('1 archivos')
         page.once('dialog',lambda d:d.accept());await page.get_by_role('button',name='Quitar',exact=True).click();await expect(page.locator('#learningDialog .content-file-message')).to_contain_text('Todavía no hay');assert not data['course']['modules'][0]['topics'][0]['files']
         await done(c,state,data,x,'teacher removes material with explicit confirmation')
 

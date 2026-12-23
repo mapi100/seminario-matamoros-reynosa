@@ -132,14 +132,20 @@ async def main():
 
         for role in ['student','professor']:
             c,page,state,data=await l.fixture(browser,role,route=f'curso/{l.COURSE}/contenido')
-            await choose(page,'dark');await expect(page.locator('.learning-outline-topic').first).to_be_visible()
-            await page.locator('.learning-outline-topic').first.click()
-            await expect(page.locator('.learning-reader-body')).to_be_visible()
-            await contrast(page,['.learning-outline-topic','.learning-outline-title','.learning-reader-body h2','.learning-reader-body .learning-prose','.learning-reader-arrow:enabled'])
+            await choose(page,'dark')
+            if role=='student':
+                await expect(page.locator('.learning-outline-topic').first).to_be_visible()
+                await page.locator('.learning-outline-topic').first.click()
+                await expect(page.locator('.learning-reader-body')).to_be_visible()
+                await contrast(page,['.learning-outline-topic','.learning-outline-title','.learning-reader-body h2','.learning-reader-body .learning-prose','.learning-reader-arrow:enabled'])
+            else:
+                await contrast(page,['.staff-head h2','.staff-head p','.staff-unit h3','.staff-sub','.staff-link','.staff-btn'])
+                await page.locator('.staff-row .staff-link').first.click();await expect(page.locator('.staff-topic')).to_be_visible()
+                await contrast(page,['.staff-back','.staff-head h2','.staff-topic .staff-text','.staff-btn'])
             await page.screenshot(path=str(h.ARTIFACTS/f'tema-contenido-{role}.png'),full_page=True)
             if role=='professor':
-                await page.get_by_role('button',name='Editar contenido',exact=True).click();await expect(page.locator('#learningDialog')).to_be_visible()
-                await contrast(page,['#learningDialog label','#learningDialog input','#learningDialog textarea','#learningDialog .learning-button'])
+                await page.locator('.staff-head').get_by_role('button',name='Editar').click();await expect(page.locator('#learningDialog')).to_be_visible()
+                await contrast(page,['#learningDialog label','#learningDialog input','#learningDialog textarea','#learningDialog .staff-btn'])
                 await page.keyboard.press('Escape')
             assert not data['writes']
             await done(c,state,role+': lector de contenido y formulario docente en oscuro sin escrituras',data)

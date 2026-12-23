@@ -147,8 +147,9 @@ async def main():
         await p.get_by_label('Tipo de actividad',exact=True).select_option('participation')
         await p.get_by_role('button',name='Continuar',exact=True).click()
         await expect(p.locator('#learning-field-grading_category')).to_have_value('participation')
-        await expect(p.get_by_role('checkbox',name='El seminarista debe entregar un trabajo en el portal')).not_to_be_checked()
-        check('participation creation defaults to direct evaluation without file submission')
+        await expect(p.locator('#learning-field-requires_submission')).to_have_count(0);await expect(p.locator('.staff-switches')).to_be_visible()
+        await p.locator('#learning-field-grading_category').select_option('exams');await expect(p.locator('.staff-switches')).to_be_hidden()
+        check('activity type decides whether a submission is accepted')
         await p.keyboard.press('Escape')
         await finish(c,s,d,'professor configuration and grading flows work')
 
