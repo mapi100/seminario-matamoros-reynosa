@@ -1,6 +1,6 @@
 // Reparto reproducible, cambios incrementales y rutas locales. Sin red ni DOM real.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import vm from 'node:vm';
 
 const runtime = readFileSync(new URL('../portal/course-colors.js', import.meta.url), 'utf8');
@@ -50,6 +50,21 @@ const safe = load([{ src: 'images/foto%20Jos%C3%A9%20%231.jpg', position: '50% 3
     { src: 'images/a.jpg?query=1', position: '50% 50%' },
     { src: 'images/%2e%2e/outside.jpg', position: '50% 50%' }]);
 assert.ok(select(safe, 'MATERIA')['--course-image'].includes('foto%20Jos%C3%A9%20%231.jpg'));
+for (const { thumb } of entries) {
+    assert.ok(thumb.startsWith('portal/course-thumbs/'));
+    assert.ok(statSync(new URL('../' + thumb, import.meta.url)).size < 100 * 1024);
+}
+// La copia corresponde siempre a la misma foto; sin copia válida se usa la original.
+for (let i = 0; i < 500; i++) {
+    const css = select(current, 'MATERIA-' + i);
+    const entry = entries.find(item => css['--course-image'].endsWith('/' + item.src + '")'));
+    assert.ok(css['--course-thumb'].endsWith('/' + entry.thumb + '")'));
+}
+for (const thumb of [undefined, 'https://evil.invalid/a.webp', 'images/a.webp', 'portal/course-thumbs/../a.webp']) {
+    const css = select(load([{ src: 'images/a.jpg', position: '50% 50%', thumb }]), 'MATERIA');
+    assert.equal(css['--course-thumb'], css['--course-image']);
+}
+console.log('PASS copias chicas: misma foto que la original y respaldo cuando falta la copia.');
 const empty = select(load([]), 'MATERIA');
 assert.ok(empty['--course-color']);
 assert.equal(empty['--course-image'], undefined);

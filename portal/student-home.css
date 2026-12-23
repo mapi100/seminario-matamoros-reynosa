@@ -78,6 +78,10 @@
 :is([data-portal-role=student],[data-portal-role=professor]) .campus-widget .learning-text-link { font-size:14px; }
 
 @media (max-width:760px) {
+    /* Misma foto y encuadre, en una copia ligera para celular. */
+    [data-portal-role=student] #workspaceHero {
+        --welcome-image:linear-gradient(90deg,#0f1d32d8,#132b4238),url("seminario-altura-movil.webp") center 45%/cover;
+    }
     :is([data-portal-role=student],[data-portal-role=professor]) .header-container:has(.portal-theme) { padding:7px 0; width:calc(100% - 24px); min-height:66px; gap:10px; }
     :is([data-portal-role=student],[data-portal-role=professor]) .brand-name { max-width:none; font-size:clamp(12px,3.85vw,15px); }
     :is([data-portal-role=student],[data-portal-role=professor]) .brand-small { font-size:clamp(7px,2.25vw,9px); }

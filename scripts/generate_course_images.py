@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
+import io
 import json
 from pathlib import Path
-from urllib.parse import quote
+import re
+from urllib.parse import quote, unquote
 import warnings
 
 from PIL import Image, ImageOps, UnidentifiedImageError
@@ -14,6 +17,10 @@ ROOT = Path(__file__).resolve().parents[1]
 EXTENSIONS = {'.jpg', '.jpeg', '.png', '.webp', '.avif', '.gif'}
 RESERVED_PREFIXES = ('escudo', 'logo', 'favicon', 'apple-touch-icon')
 RESERVED_FOLDERS = {'logos', 'escudos', 'icons', 'iconos', 'favicons'}
+# Copias chicas para las tarjetas. La carpeta es generada: no guardar nada más ahí.
+THUMB_FOLDER = 'course-thumbs'
+THUMB_WIDTH = 720
+THUMB_RATIO = 1.7
 # Estos encuadres son opcionales: cualquier fotografía nueva entra al catálogo
 # aunque su nombre no aparezca aquí.
 FOCAL_POINTS = {
@@ -96,10 +103,46 @@ def catalogue(root: Path) -> tuple[list[dict[str, str]], list[tuple[str, str]]]:
     return found, skipped
 
 
+def thumbnail(path: Path, position: str) -> bytes:
+    # Recorta solo el alto sobrante. Al aplicar el mismo porcentaje de encuadre a
+    # la copia, la tarjeta muestra exactamente la misma zona que con la original.
+    with Image.open(path) as im:
+        rgba = ImageOps.exif_transpose(im).convert('RGBA')
+    picture = Image.new('RGBA', rgba.size, 'white')
+    picture.alpha_composite(rgba)
+    picture = picture.convert('RGB')
+    height = min(picture.height, round(picture.width / THUMB_RATIO))
+    top = round((picture.height - height) * float(position.split()[1].rstrip('%')) / 100)
+    picture = picture.crop((0, top, picture.width, top + height))
+    if picture.width > THUMB_WIDTH:
+        picture = picture.resize((THUMB_WIDTH, round(height * THUMB_WIDTH / picture.width)), Image.Resampling.LANCZOS)
+    result = io.BytesIO()
+    picture.save(result, 'WEBP', quality=74, method=6)
+    return result.getvalue()
+
+
+def write_thumbnails(root: Path, folder: Path, entries: list[dict[str, str]]) -> None:
+    folder.mkdir(parents=True, exist_ok=True)
+    wanted = set()
+    for entry in entries:
+        path = root / unquote(entry['src'])
+        data = thumbnail(path, entry['position'])
+        # El nombre cambia con el contenido, así el navegador nunca usa una copia vieja.
+        stem = re.sub(r'[^a-z0-9]+', '-', path.stem.casefold()).strip('-')[:40] or 'foto'
+        name = f'{stem}-{hashlib.sha256(entry["src"].encode() + data).hexdigest()[:10]}.webp'
+        (folder / name).write_bytes(data)
+        wanted.add(name)
+        entry['thumb'] = f'portal/{THUMB_FOLDER}/{name}'
+    for old in folder.glob('*.webp'):
+        if old.name not in wanted:
+            old.unlink()
+
+
 def generate(root: Path = ROOT, output: Path | None = None) -> list[dict[str, str]]:
     output = output or root / 'portal' / 'course-images.js'
     entries, skipped = catalogue(root)
     output.parent.mkdir(parents=True, exist_ok=True)
+    write_thumbnails(root, output.parent / THUMB_FOLDER, entries)
     data = json.dumps(entries, ensure_ascii=True, indent=2)
     output.write_text('// Generado desde images/. No editar a mano.\n"use strict";\n'
                       'window.PortalCourseImages = Object.freeze(' + data + ');\n', encoding='utf-8')

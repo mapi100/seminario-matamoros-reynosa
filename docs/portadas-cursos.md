@@ -10,14 +10,20 @@ GitHub Pages publica la raíz de `main`. El portal elige automáticamente una po
    ```sh
    python -m pip install -r scripts/requirements-images.txt
    python scripts/generate_course_images.py
-   git diff -- portal/course-images.js
+   git diff -- portal/course-images.js portal/course-thumbs
    git status --short
    ```
 
 3. Revisa la lista de imágenes omitidas. Si cambió el catálogo, actualiza el valor de `?v=` en la referencia a `course-images.js` de [portal/panel.html](../portal/panel.html) para que los navegadores soliciten la nueva versión.
-4. Incluye las imágenes y los archivos modificados en la misma actualización. Después de integrarla en `main`, espera a que GitHub Pages termine de publicar y comprueba el portal.
+4. Incluye las imágenes, la carpeta `portal/course-thumbs/` y los archivos modificados en la misma actualización. Después de integrarla en `main`, espera a que GitHub Pages termine de publicar y comprueba el portal.
 
-Si solo quieres revisar qué fotos entrarían en el catálogo, usa la opción `--output` con una ruta de prueba fuera del repositorio. El [generador](../scripts/generate_course_images.py) escribe el catálogo y conserva los originales.
+Si solo quieres revisar qué fotos entrarían en el catálogo, usa la opción `--output` con una ruta de prueba fuera del repositorio. El [generador](../scripts/generate_course_images.py) escribe el catálogo, crea las copias chicas en una carpeta `course-thumbs` junto a él y conserva los originales.
+
+## Copias chicas para las tarjetas
+
+Las tarjetas de los cursos usan una copia WebP ligera de la misma foto, con el mismo encuadre. Dentro del curso se usa la foto original. El generador crea las copias en `portal/course-thumbs/` y elimina las que ya no corresponden a ninguna foto, así que no se debe guardar nada más en esa carpeta. Si una entrada del catálogo no tiene copia, la tarjeta usa la original.
+
+La bienvenida de los seminaristas usa en celular `portal/seminario-altura-movil.webp`, una copia de `images/seminario_altura.jpg`. Está fuera de `images/` para que no entre al catálogo. Si se reemplaza la foto original, hay que rehacer esta copia.
 
 ## Qué imágenes se incluyen
 

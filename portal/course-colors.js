@@ -3,14 +3,21 @@
     const palette = ["#286a87", "#5868a0", "#326f63", "#9b6539", "#824c74", "#586c83"];
     const siteBase = new URL("../", document.currentScript.src);
     const imageBase = new URL("images/", siteBase);
+    const thumbBase = new URL("portal/course-thumbs/", siteBase);
+    function localUrl(path, base) {
+        try {
+            const url = new URL(path, siteBase);
+            return url.origin === siteBase.origin && url.href.startsWith(base.href) && !url.search && !url.hash ? url.href : null;
+        } catch { return null; }
+    }
     const covers = (Array.isArray(window.PortalCourseImages) ? window.PortalCourseImages : []).flatMap(entry => {
         if (!entry || typeof entry.src !== "string" || !entry.src.startsWith("images/")) return [];
-        try {
-            const url = new URL(entry.src, siteBase);
-            if (url.origin !== siteBase.origin || !url.href.startsWith(imageBase.href) || url.search || url.hash) return [];
-            const position = /^\d{1,3}% \d{1,3}%$/.test(entry.position) ? entry.position : "50% 50%";
-            return [{ id: entry.src, url: url.href, position }];
-        } catch { return []; }
+        const url = localUrl(entry.src, imageBase);
+        if (!url) return [];
+        const position = /^\d{1,3}% \d{1,3}%$/.test(entry.position) ? entry.position : "50% 50%";
+        // Sin copia chica, la tarjeta usa la fotografía original.
+        const thumb = typeof entry.thumb === "string" && localUrl(entry.thumb, thumbBase) || url;
+        return [{ id: entry.src, url, thumb, position }];
     });
     function hash(value) {
         let result = 2166136261;
@@ -33,10 +40,12 @@
         }
         if (!selected) {
             element.style.removeProperty("--course-image");
+            element.style.removeProperty("--course-thumb");
             element.style.removeProperty("--course-image-position");
             return;
         }
         element.style.setProperty("--course-image", 'url("' + selected.url + '")');
+        element.style.setProperty("--course-thumb", 'url("' + selected.thumb + '")');
         element.style.setProperty("--course-image-position", selected.position);
     }
     window.PortalCourseColors = Object.freeze({ apply });

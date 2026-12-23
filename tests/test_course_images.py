@@ -78,10 +78,37 @@ class CourseImageTests(unittest.TestCase):
             generate(self.root)
         result = (self.root / 'portal' / 'course-images.js').read_text()
         payload = re.search(r'Object\.freeze\((.*)\);', result, re.S).group(1)
-        self.assertEqual(json.loads(payload), catalogue(self.root)[0])
+        entries = json.loads(payload)
+        thumbs = [entry.pop('thumb') for entry in entries]
+        self.assertEqual(entries, catalogue(self.root)[0])
+        self.assertTrue(all((self.root / thumb).is_file() for thumb in thumbs))
         with contextlib.redirect_stdout(io.StringIO()):
             generate(self.root)
         self.assertEqual(result, (self.root / 'portal' / 'course-images.js').read_text())
+
+    def test_thumbnails_are_small_keep_framing_and_do_not_accumulate(self):
+        photo = self.root / 'images' / 'José #1.png'
+        im = Image.new('RGB', (1600, 2000), 'white')
+        # Franjas de color: la copia debe conservar la zona elegida (30 %).
+        ImageDraw.Draw(im).rectangle((0, 0, 1600, 300), fill='red')
+        ImageDraw.Draw(im).rectangle((0, 1300, 1600, 2000), fill='blue')
+        im.save(photo)
+        original = photo.read_bytes()
+        folder = self.root / 'portal' / 'course-thumbs'
+        with contextlib.redirect_stdout(io.StringIO()):
+            entry = generate(self.root)[0]
+        first = self.root / entry['thumb']
+        with Image.open(first) as thumb:
+            self.assertEqual(thumb.size, (720, 423))
+            self.assertGreater(min(thumb.convert('RGB').getpixel((360, 5))), 240)
+            self.assertGreater(min(thumb.convert('RGB').getpixel((360, 418))), 240)
+        self.assertEqual(photo.read_bytes(), original)
+        self.assertEqual([p['src'] for p in catalogue(self.root)[0]], [entry['src']])
+        picture(photo)
+        with contextlib.redirect_stdout(io.StringIO()):
+            second = self.root / generate(self.root)[0]['thumb']
+        self.assertNotEqual(first.name, second.name)
+        self.assertEqual(list(folder.iterdir()), [second])
 
     def prepare_site(self):
         (self.root / 'index.html').write_text('<h1>Seminario</h1>')
@@ -107,6 +134,7 @@ class CourseImageTests(unittest.TestCase):
         self.assertTrue((output / 'favicon.ico').is_file())
         self.assertTrue((output / 'portal' / 'supabase-config.js').is_file())
         self.assertTrue((output / '.nojekyll').is_file())
+        self.assertEqual(len(list((output / 'portal' / 'course-thumbs').glob('*.webp'))), 2)
         self.assertIn('recien-agregada.jpg', (output / 'portal' / 'course-images.js').read_text())
         self.assertRegex((output / 'portal' / 'panel.html').read_text(), r'course-images\.js\?v=[a-f0-9]{16}')
         self.assertEqual((self.root / 'portal' / 'course-images.js').read_text(), 'old source catalogue')
