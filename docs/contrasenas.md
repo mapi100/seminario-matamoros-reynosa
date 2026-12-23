@@ -8,7 +8,7 @@ y puede imponer requisitos adicionales.
 
 ## Si la persona conoce su contraseña
 
-En **Mi perfil → Cambiar mi contraseña**, el seminarista o profesor escribe su
+En **Mi perfil → Cambiar mi contraseña**, cada persona (también Control Escolar) escribe su
 contraseña actual y confirma la nueva. La comprobación de la anterior utiliza
 una sesión de Auth separada en memoria que se cierra tras verificarla.
 
@@ -25,7 +25,8 @@ No solicita correo ni genera enlaces.
 4. Entrégala en privado. Es definitiva. Recomienda que la persona la cambie
    después desde su perfil para que solo ella la conozca.
 
-Las cuentas de Control Escolar deben acudir al administrador de Supabase Auth.
+Control Escolar no puede cambiar la contraseña de otra cuenta de Control Escolar.
+Quien olvide la suya debe acudir al administrador de Supabase Auth.
 Ante un resultado incierto, comprueba el acceso antes de repetir la operación.
 
 ## Activar el restablecimiento en Supabase

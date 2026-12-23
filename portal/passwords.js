@@ -2,6 +2,8 @@
     "use strict";
     const auth = window.PortalAuth;
     const eligible = person => person?.active && ["student", "professor"].includes(person.role);
+    // Cada quien cambia la suya. Entre cuentas de Control Escolar no hay restablecimiento.
+    const ownEligible = person => eligible(person) || person?.active && person.role === "control_escolar";
     const advice = "Usa al menos 8 caracteres y un número.";
     const uncertain = "No se pudo confirmar el cambio. Comprueba el acceso antes de volver a intentarlo.";
     let profile, dialog;
@@ -131,7 +133,7 @@
 
     async function openDialog(title, person) {
         const actor = profile;
-        if (dialog || !actor || (person ? actor.role !== "control_escolar" : !eligible(actor))) return;
+        if (dialog || !actor || (person ? actor.role !== "control_escolar" : !ownEligible(actor))) return;
         const view = dialog = element("dialog", "", "pwd");
         const active = () => dialog === view && view.open && profile === actor;
         const heading = element("h2", title);
@@ -243,7 +245,7 @@
     }
     window.addEventListener("hashchange", dismiss);
     window.PortalPasswords = Object.freeze({
-        show(person) { profile = person; own.hidden = !eligible(person); },
+        show(person) { profile = person; own.hidden = !ownEligible(person); },
         clear() { profile = null; own.hidden = true; dismiss(); },
         addReset(container, person) {
             if (profile?.role === "control_escolar" && eligible(person) && person.id !== profile.id) {

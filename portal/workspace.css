@@ -16,6 +16,8 @@
 .skip-link { position: fixed; top: -100px; left: 20px; z-index: 100; padding: 14px; background: white; color: #083279; }
 .skip-link:focus { top: 10px; }
 .dashboard-page :focus-visible { outline: 2px solid var(--campus-accent); outline-offset: 3px; }
+/* Recibe el foco al cambiar de sección, pero no es un control: sin marco. */
+.dashboard-page #panelMain:focus-visible { outline: none; }
 .dashboard-page .portal-header { position: sticky; top: 0; z-index: 40; border-top: 4px solid #f05a28; border-bottom: 1px solid #eceef1; background: #fff; }
 .dashboard-page .header-container { width: min(1180px, calc(100% - 64px)); max-width: none; min-height: 84px; padding: 10px 0; gap: 22px; flex-direction: row; }
 .dashboard-page .brand { gap: 10px; flex-shrink: 0; margin-right: auto; }

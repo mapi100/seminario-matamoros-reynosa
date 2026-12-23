@@ -63,7 +63,6 @@ async def main():
         await p.evaluate("location.hash='personas'")
         buttons=p.locator('#managementList .password-access')
         await expect(buttons).to_have_count(30)
-        await expect(p.locator('#mi-perfil .password-access')).to_be_hidden()
         await buttons.first.click()
         await expect(p.locator('.pwd')).to_contain_text('no está disponible')
         await expect(p.locator('#pwdNew')).to_be_hidden()
@@ -100,8 +99,8 @@ async def main():
         await c.close()
         print('PASS Permission preflight, password rules, identity, active roles and one write',flush=True)
 
-        for role in ['student','professor']:
-            c,p,state=await h.fixture(browser,profile=dict(full_name='Persona de prueba',role=role,active=True),start='panel.html#mi-perfil')
+        for role in ['student','professor','control_escolar']:
+            c,p,state=await h.fixture(browser,profile=dict(full_name='Pbro. Nombre Apellido de Prueba',role=role,active=True),start='panel.html#mi-perfil')
             p.set_default_timeout(5000)
             writes=[]
             async def update(route):
@@ -115,6 +114,16 @@ async def main():
             await c.route(h.API+'/auth/v1/token*',login)
             await c.route(h.API+'/auth/v1/logout*',lambda route:reply(route,{}))
             btn=p.locator('#mi-perfil .password-access')
+            await expect(btn).to_have_text('Cambiar mi contraseña')
+            if role!='student':
+                await expect(p.locator('.dashboard-heading')).to_be_hidden()
+                for width,height,theme in [(1440,900,'light'),(390,844,'light'),(1440,900,'dark'),(390,844,'oled')]:
+                    await p.set_viewport_size(dict(width=width,height=height));await p.evaluate("mode=>window.dispatchEvent(new StorageEvent('storage',{key:'seminario.portal.theme',newValue:mode}))",theme);await p.wait_for_timeout(150)
+                    assert await p.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                    await p.screenshot(path=str(h.ARTIFACTS/f'perfil-{role}-{width}-{theme}.png'),animations='disabled')
+                gap=await p.evaluate("document.querySelector('#profileName').getBoundingClientRect().left-document.querySelector('#profilePhoto').getBoundingClientRect().right");assert gap<30,gap
+                await p.locator('#panelMain').focus();await p.keyboard.press('Shift');assert await p.locator('#panelMain').evaluate("n=>getComputedStyle(n).outlineStyle")=='none'
+                await p.set_viewport_size(dict(width=1440,height=900))
             await btn.click()
             await p.locator('#pwdCurrent').fill('erronea')
             await fill(p,'pruebas1')
@@ -128,7 +137,7 @@ async def main():
             await btn.click()
             await expect(p.locator('#pwdCurrent')).to_have_value('')
             await p.locator('#pwdCurrent').fill('corta')
-            if role=='professor':await views(p,'cambiar')
+            if role!='student':await views(p,'cambiar-'+role)
             await fill(p,'pruebas1')
             await expect(p.locator('.pwd-success')).to_be_visible()
             assert writes==[dict(password='pruebas1', current_password='corta')]
