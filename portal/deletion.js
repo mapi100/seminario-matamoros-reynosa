@@ -4,7 +4,7 @@
     const dialog = $("deletionDialog"), form = $("deletionForm"), confirmation = $("deletionConfirmation"), save = $("deletionSave");
     const labels = {class: "clase", subject: "materia", period: "periodo"};
     const countLabels = {classes: "clases", enrollments: "inscripciones", professors: "asignaciones de profesores", announcements: "anuncios", modules: "unidades", topics: "contenidos", assignments: "tareas", submissions: "entregas", grades: "calificaciones y borradores", events: "eventos", stored_files: "archivos almacenados"};
-    let active = false, recheck, version = 0, cleanupVersion = 0, controller, target, callback, returnFocus, busy = false, uncertain = false, cleaning = false, cleanupRequested = false, cleanupPrefix = "";
+    let active = false, recheck, version = 0, cleanupVersion = 0, controller, target, callback, returnFocus, busy = false, uncertain = false, cleaning = false, cleanupRequested = false, cleanupPrefix = "", owner, resume;
     const api = () => window.PortalAuth.getClient();
     function message(value) { $("deletionMessage").textContent = value; }
     function notice(value, retry = false) {
@@ -18,7 +18,7 @@
         form.reset(); message(""); $("deletionCounts").replaceChildren(); $("deletionTarget").textContent = ""; save.disabled = true;
         if (returnFocus?.isConnected) returnFocus.focus(); returnFocus = undefined;
     }
-    function clear() { active = false; recheck = undefined; cleanupVersion++; cleaning = false; cleanupRequested = false; cleanupPrefix = ""; close(); notice(""); }
+    function clear() { active = false; recheck = undefined; owner = undefined; cleanupVersion++; cleaning = false; cleanupRequested = false; cleanupPrefix = ""; close(); notice(""); }
     function denied(error) {
         if (error?.code !== "42501" && ![401, 403].includes(error?.status)) return false;
         const verify = recheck; clear(); if (verify) void verify(); return true;
@@ -90,15 +90,19 @@
     }
     async function submit() {
         if (!active || busy || uncertain || !target || confirmation.value !== "ELIMINAR" || !form.reportValidity()) return;
-        const operation = version, selected = target, after = callback; busy = true; sync(); message("Eliminando…");
+        const operation = version, selected = target, after = callback, actor = owner; busy = true; sync(); message("Eliminando…");
         try {
             const response = await rpc("portal_admin_delete", {p_kind: selected.kind, p_id: selected.id, p_token: selected.token, p_confirmation: confirmation.value}, controller.signal);
             if (!active || operation !== version) return;
             if (response?.saved !== true || response.id !== selected.id) throw new Error("Eliminación no confirmada");
-            close(); notice("Registro eliminado definitivamente.");
+            const done = "Registro eliminado definitivamente.";
+            close(); notice(done);
             if (after) after();
+            // Este evento vuelve a verificar el acceso y reinicia esta pantalla. show() retoma
+            // el aviso y la limpieza de archivos, solo para la misma persona.
+            resume = {actor, done};
             window.dispatchEvent(new Event("portal-academic-deleted"));
-            await cleanup(true, "Registro eliminado definitivamente.");
+            if (active) { resume = undefined; await cleanup(true, done); }
         } catch (error) {
             if (!active || operation !== version || denied(error)) return;
             uncertain = true;
@@ -110,5 +114,12 @@
     dialog.addEventListener("cancel", event => { event.preventDefault(); if (!busy) close(); });
     for (const id of ["deletionClose", "deletionCancel"]) $(id).addEventListener("click", () => { if (!busy) close(); });
     $("deletionCleanupRetry").addEventListener("click", () => void cleanup(true));
-    window.PortalDeletion = Object.freeze({clear, leave() { if (!busy) close(); }, open, show(verify) { clear(); active = true; recheck = verify; void cleanup(); }});
+    function show(verify, profile) {
+        const done = resume && profile?.id && resume.actor === profile.id ? resume.done : "";
+        resume = undefined; clear();
+        active = true; recheck = verify; owner = profile?.id;
+        if (done) notice(done);
+        void cleanup(Boolean(done), done);
+    }
+    window.PortalDeletion = Object.freeze({clear, leave() { if (!busy) close(); }, open, show});
 })();

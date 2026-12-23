@@ -197,7 +197,7 @@
                     if (window.PortalControl) {
                         window.PortalControl.show(verifyAccess);
                         window.PortalManagement?.show(verifyAccess);
-                        window.PortalDeletion?.show(verifyAccess);
+                        window.PortalDeletion?.show(verifyAccess, result.profile);
                         window.PortalKardex?.show(verifyAccess);
                         document.getElementById("teachingLink").hidden = false;
                     } else {

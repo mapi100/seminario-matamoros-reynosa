@@ -94,6 +94,24 @@ async def main():
         await open_class(page);await page.locator('#deletionConfirmation').fill('ELIMINAR');await page.locator('#deletionSave').click();await expect(page.locator('#deletionNotice')).to_contain_text('eliminado definitivamente');await expect(page.locator('#deletionCleanupRetry')).to_be_hidden();await asyncio.wait_for(x['cleanup_done'].wait(),10);assert not x['queued']
         await done(c,state,'Official Storage API deletes queued attachments and acknowledges absence')
 
+        # El aviso y la limpieza sobreviven a la nueva verificación de acceso, solo para la misma persona.
+        hide="""()=>{window.oculta=false;Object.defineProperty(document,'visibilityState',{configurable:true,get:()=>window.oculta?'hidden':'visible'});
+            const enviar=window.dispatchEvent.bind(window);window.dispatchEvent=e=>{if(e.type==='portal-academic-deleted')window.oculta=true;return enviar(e)}}"""
+        for other in [False,True]:
+            c,page,state,data,x=await fixture(browser);x['queued']=[PATH]
+            await open_class(page);await page.evaluate(hide)
+            await page.locator('#deletionConfirmation').fill('ELIMINAR');await page.locator('#deletionSave').click();await expect(page.locator('#panelContent')).to_be_hidden()
+            assert not [r for k,r in x['calls'] if k=='storage']
+            if other:
+                await page.evaluate("()=>window.PortalDeletion.show(()=>{},{id:'c0000000-0000-4000-8000-00000000000f'})")
+                await expect(page.locator('#deletionNoticeText')).to_contain_text('Quedan 1 archivos');await expect(page.locator('#deletionNoticeText')).not_to_contain_text('definitivamente');assert not [r for k,r in x['calls'] if k=='storage'] and x['queued']
+            else:
+                await page.evaluate("()=>{window.oculta=false;document.dispatchEvent(new Event('visibilitychange'))}")
+                await expect(page.locator('#deletionNotice')).to_be_visible();await expect(page.locator('#deletionNoticeText')).to_have_text('Registro eliminado definitivamente.')
+                await asyncio.wait_for(x['cleanup_done'].wait(),10);assert [r for k,r in x['calls'] if k=='storage']==[{'prefixes':[PATH]}]
+            assert len([r for k,r in x['calls'] if k=='delete'])==1
+            await done(c,state,'Another account does not inherit the pending cleanup' if other else 'Hidden tab resumes the notice and cleans only the queued file')
+
         c,page,state,data,x=await fixture(browser);x['queued']=[PATH];x['storage_status']=500
         await open_class(page);await page.locator('#deletionConfirmation').fill('ELIMINAR');await page.locator('#deletionSave').click();await expect(page.locator('#deletionCleanupRetry')).to_be_visible();await expect(page.locator('#deletionNotice')).to_contain_text('No se pudo comprobar');assert not data['classes'] and x['queued']
         x['storage_status']=200;await page.locator('#deletionCleanupRetry').click();await asyncio.wait_for(x['cleanup_done'].wait(),10);await expect(page.locator('#deletionCleanupRetry')).to_be_hidden();assert not x['queued'];assert len([r for k,r in x['calls'] if k=='delete'])==1
