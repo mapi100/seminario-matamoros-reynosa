@@ -67,7 +67,8 @@ async def finished(context, state, label):
                 (method == 'POST' and url.endswith((
                     '/rpc/create_subject', '/rpc/create_academic_period', '/rpc/portal_learning_read',
                     '/rpc/portal_admin_cleanup_files', '/rpc/portal_course_groups_read', '/rpc/portal_course_board_read',
-                    '/rpc/portal_control_activity_read', '/rpc/portal_formation_read'
+                    '/rpc/portal_control_activity_read', '/rpc/portal_formation_read',
+                    '/rpc/portal_bulletin_current', '/rpc/portal_bulletin_can_edit'
                 )))), (method, url)
     checks += 1
     print('PASS ' + label, flush=True)

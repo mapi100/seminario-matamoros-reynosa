@@ -82,7 +82,7 @@ async def main():
         await page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
         await expect(page.locator('#profileRole')).to_have_text('Profesor')
         await expect(page.locator('#classDirectory')).to_be_hidden()
-        await expect(page.locator('#teachingTitle')).to_have_text('Mis cursos')
+        await expect(page.locator('#teachingTitle')).to_have_text('Mis cursos (5)')
         await expect(page.locator('.teaching-card')).to_have_count(5)
         assert await page.locator('#teachingSection').evaluate('(el)=>el.previousElementSibling.id')=='subjectsSection'
         state['teaching']=[row for row in assignments() if row['academic_periods']['name']!='Ene-May 2027']

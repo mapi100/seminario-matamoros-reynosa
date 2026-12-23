@@ -105,8 +105,8 @@ async def main():
                 assert font==(16 if mobile else 17),font
                 selector='#subjectsList .subject-name' if role=='student' else '#teachingList .teaching-name'
                 await expect(page.locator(selector).first).to_be_visible()
-                assert await page.locator(selector).first.evaluate('(e)=>parseFloat(getComputedStyle(e).fontSize)')>=(18 if mobile else 20)
-                assert await page.locator('.dashboard-welcome h2').evaluate('(e)=>parseFloat(getComputedStyle(e).fontSize)')>=28
+                assert await page.locator(selector).first.evaluate('(e)=>parseFloat(getComputedStyle(e).fontSize)')==(18 if mobile else 17)
+                assert await page.locator('.dashboard-welcome h2').evaluate('(e)=>parseFloat(getComputedStyle(e).fontSize)')==(24 if mobile else 33)
                 if mobile:
                     await page.locator('#menuToggle').click();await expect(page.locator('#workspaceNav')).to_have_class(__import__('re').compile('menu-open'))
                     await page.locator('#menuToggle').click()

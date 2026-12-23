@@ -5,6 +5,11 @@ Run from the repository root: python3 tests/portal_grade_capture.py
 PORTAL_TEST_ARTIFACTS optionally retains screenshots. The shared helper verifies
 the SDK over HTTPS/SRI. These tests exercise UI behavior, not live PostgreSQL,
 Supabase Auth or actual academic records.
+
+"Calificar" now opens the course finals (covered by portal_school_workflow.py),
+so the individual editor has no button in the portal. It is still shipped, so
+these checks open it through window.PortalGradeEditor. The UI uses 0-10 with one
+decimal; the API keeps 0-100.
 """
 import asyncio
 import copy
@@ -33,8 +38,16 @@ async def fixture(browser, *, capture=None, **options):
 async def open_editor(page, index=0):
     await professor.courses_ready(page)
     await professor.open_roster(page)
-    await page.locator('.grade-open').nth(index).click()
+    await open_student(page, index)
     await expect(page.locator('#gradeEditor')).to_be_visible()
+
+
+async def open_student(page, index=0):
+    await page.evaluate('''([assignmentId, enrollmentId, index]) => window.PortalGradeEditor.open({
+        assignmentId, enrollmentId, courseName: 'Materia de ejemplo 1',
+        studentName: document.querySelectorAll('.roster-student')[index].textContent,
+        recheckAccess: () => document.dispatchEvent(new Event('visibilitychange'))
+    })''', [professor.course(1)['id'], professor.student(index + 1)['enrollment_id'], index])
 
 
 async def editor_ready(page):
@@ -58,7 +71,11 @@ async def finished(context, state, label, *, allow_student=False):
     if not allow_student:
         assert not state['enrollment_requests'] and not state['grade_requests']
     allowed = ['get_teaching_roster', 'get_teaching_grade', 'portal_learning_read',
-               'save_teaching_grade', 'publish_teaching_grade']
+               'save_teaching_grade', 'publish_teaching_grade',
+               'portal_bulletin_current', 'portal_bulletin_can_edit',
+               'portal_course_groups_read', 'portal_formation_read']
+    if state['profile']['role'] == 'control_escolar':
+        allowed += ['portal_admin_cleanup_files', 'portal_course_board_read', 'portal_control_activity_read']
     for method, url in state['requests']:
         assert (method in ['GET', 'OPTIONS'] or '/auth/v1/' in url
                 or (method == 'POST' and any(url.endswith('/rpc/' + rpc) for rpc in allowed))), (method, url)
@@ -76,6 +93,16 @@ async def main():
         browser_path = os.environ.get('CHROMIUM_PATH') or shutil.which('chromium') or shutil.which('chromium-browser')
         browser = await pw.chromium.launch(executable_path=browser_path, headless=True)
 
+        # The roster button goes to the course finals, never to the old editor.
+        context, page, state = await fixture(browser)
+        await professor.courses_ready(page)
+        await professor.open_roster(page)
+        await page.locator('.grade-open').first.click()
+        await expect(page.locator('#rosterStatus')).to_contain_text('No fue posible abrir las finales')
+        await expect(page.locator('#gradeEditor')).to_be_hidden()
+        assert not state['capture_calls']
+        await finished(context, state, 'Calificar never opens the old editor, even if the course finals are unavailable')
+
         # Opening the editor must remain read-only, even while a slow GET waits.
         gate = asyncio.Event()
         context, page, state = await fixture(browser, capture={'get_gate': gate})
@@ -86,42 +113,42 @@ async def main():
         await expect(page.locator('#gradePublish')).to_be_disabled()
         assert await page.locator('#gradeForm').get_attribute('method') == 'post'
         assert await page.locator('#gradeScore').get_attribute('min') == '0'
-        assert await page.locator('#gradeScore').get_attribute('max') == '100'
-        assert await page.locator('#gradeScore').get_attribute('step') == '0.01'
+        assert await page.locator('#gradeScore').get_attribute('max') == '10'
+        assert await page.locator('#gradeScore').get_attribute('step') == '0.1'
         assert not state['capture_save_requests'] and not state['capture_publish_requests']
         gate.set()
         await editor_ready(page)
-        await finished(context, state, 'Calificar opens a read-only editor; controls wait for server state')
+        await finished(context, state, 'opening the editor only reads; controls wait for server state')
 
         first = record(published=85.5, draft=90, revision=3, pending=True)
         context, page, state = await fixture(browser, capture={'records': {first['enrollment_id']: first}})
         await open_editor(page)
         await editor_ready(page)
-        await expect(page.locator('#gradePublished')).to_have_text('Publicada: 85.5 / 100')
-        await expect(page.locator('#gradeScore')).to_have_value('90')
+        await expect(page.locator('#gradePublished')).to_have_text('Publicada: 8.6 / 10')
+        await expect(page.locator('#gradeScore')).to_have_value('9.0')
         await expect(page.locator('#gradePublish')).to_be_enabled()
-        await set_score(page, 95.25)
+        await set_score(page, 9.5)
         await expect(page.locator('#gradePublish')).to_be_disabled()
         await save(page)
-        await expect(page.locator('#gradePublished')).to_have_text('Publicada: 85.5 / 100')
+        await expect(page.locator('#gradePublished')).to_have_text('Publicada: 8.6 / 10')
         await expect(page.locator('#gradePublish')).to_be_enabled()
         assert state['capture_save_requests'] == [{
             'p_assignment_id': professor.course(1)['id'],
             'p_enrollment_id': first['enrollment_id'],
-            'p_score': 95.25, 'p_expected_revision': 3}]
+            'p_score': 95, 'p_expected_revision': 3}]
         await page.locator('#gradePublish').click()
         await editor_ready(page)
-        await expect(page.locator('#gradePublished')).to_have_text('Publicada: 95.25 / 100')
+        await expect(page.locator('#gradePublished')).to_have_text('Publicada: 9.5 / 10')
         await expect(page.locator('#gradePublish')).to_be_disabled()
         assert state['capture_publish_requests'] == [{
             'p_assignment_id': professor.course(1)['id'],
             'p_enrollment_id': first['enrollment_id'], 'p_expected_revision': 4}]
-        assert state['capture_audit'] == [('save_draft', first['enrollment_id'], 95.25),
-                                           ('publish', first['enrollment_id'], 95.25)]
+        assert state['capture_audit'] == [('save_draft', first['enrollment_id'], 95),
+                                           ('publish', first['enrollment_id'], 95)]
         await page.screenshot(path=str(harness.ARTIFACTS / 'grade-capture-desktop.png'), full_page=True)
         await finished(context, state, 'save preserves published grade; explicit Publish sends only saved revision')
 
-        for score in [0, 100]:
+        for score, wire in [(0, 0), (10, 100)]:
             first = record(published=None, draft=None, revision=0)
             context, page, state = await fixture(browser, capture={'records': {first['enrollment_id']: first}})
             await open_editor(page)
@@ -130,7 +157,8 @@ async def main():
             await save(page)
             await page.locator('#gradePublish').click()
             await editor_ready(page)
-            await expect(page.locator('#gradePublished')).to_have_text(f'Publicada: {score} / 100')
+            await expect(page.locator('#gradePublished')).to_have_text(f'Publicada: {score}.0 / 10')
+            assert state['capture_save_requests'][0]['p_score'] == wire
             assert state['capture_publish_requests'][0]['p_expected_revision'] == 1
             await finished(context, state, f'valid boundary grade {score} saves and publishes')
 
@@ -138,15 +166,24 @@ async def main():
         context, page, state = await fixture(browser, capture={'records': {first['enrollment_id']: first}})
         await open_editor(page)
         await editor_ready(page)
-        await expect(page.locator('#gradeScore')).to_have_value('72')
+        await expect(page.locator('#gradeScore')).to_have_value('7.2')
         await expect(page.locator('#gradePublished')).to_have_text('Sin calificación publicada')
         await expect(page.locator('#gradePublish')).to_be_disabled()
         await save(page)
         await expect(page.locator('#gradePublish')).to_be_enabled()
         assert state['capture_save_requests'][0]['p_expected_revision'] == 0
+        assert state['capture_save_requests'][0]['p_score'] == 72
         await finished(context, state, 'legacy unpublished note requires Save before Publish')
 
-        for bad_value in ['', '-1', '100.01', '100.001', '85.555']:
+        context, page, state = await fixture(browser)
+        await open_editor(page)
+        await editor_ready(page)
+        await expect(page.locator('#gradeScore')).to_have_value('8.6')
+        await save(page)
+        assert state['capture_save_requests'][0]['p_score'] == 85.5
+        await finished(context, state, 'saving an untouched historic 85.5 keeps it exact instead of rounding')
+
+        for bad_value in ['', '-1', '10.1', '100', '8.55']:
             context, page, state = await fixture(browser)
             await open_editor(page)
             await editor_ready(page)
@@ -163,7 +200,7 @@ async def main():
         context, page, state = await fixture(browser, capture={'save_gate': gate})
         await open_editor(page)
         await editor_ready(page)
-        await set_score(page, 81)
+        await set_score(page, 8.1)
         await page.locator('#gradeForm').dispatch_event('submit')
         await state['capture_save_started'].wait()
         await page.locator('#gradeForm').dispatch_event('submit')
@@ -195,7 +232,7 @@ async def main():
             await open_editor(page)
             await editor_ready(page)
             if action == 'save':
-                await set_score(page, 91)
+                await set_score(page, 9.1)
                 await page.locator('#gradeSave').click()
             else:
                 await page.locator('#gradePublish').click()
@@ -213,7 +250,7 @@ async def main():
         context, page, state = await fixture(browser, capture={'commit_then_abort': True})
         await open_editor(page)
         await editor_ready(page)
-        await set_score(page, 93)
+        await set_score(page, 9.3)
         await page.locator('#gradeSave').click()
         await expect(page.locator('#gradeReload')).to_be_visible()
         await expect(page.locator('#gradeSave')).to_be_disabled()
@@ -222,7 +259,7 @@ async def main():
         state['capture_commit_then_abort'] = False
         await page.locator('#gradeReload').click()
         await editor_ready(page)
-        await expect(page.locator('#gradeScore')).to_have_value('93')
+        await expect(page.locator('#gradeScore')).to_have_value('9.3')
         await expect(page.locator('#gradePublish')).to_be_enabled()
         assert len(state['capture_save_requests']) == 1
         await finished(context, state, 'uncertain network outcome never auto-retries a write; GET recovers committed draft')
@@ -244,7 +281,7 @@ async def main():
         await professor.courses_ready(page)
         await professor.open_roster(page)
         before_profiles = len([url for _, url in state['requests'] if '/rest/v1/profiles' in url])
-        await page.locator('.grade-open').first.click()
+        await open_student(page)
         await state['capture_get_started'].wait()
         await expect(page.locator('#gradeEditor')).to_be_hidden()
         await professor.courses_ready(page)
@@ -274,7 +311,7 @@ async def main():
         context, page, state = await fixture(browser, capture={'save_override': [record(999)]})
         await open_editor(page)
         await editor_ready(page)
-        await set_score(page, 81)
+        await set_score(page, 8.1)
         await page.locator('#gradeSave').click()
         await expect(page.locator('#gradeReload')).to_be_visible()
         await expect(page.locator('#gradeSave')).to_be_disabled()
@@ -282,7 +319,7 @@ async def main():
         state['capture_save_override'] = None
         await page.locator('#gradeReload').click()
         await editor_ready(page)
-        await expect(page.locator('#gradeScore')).to_have_value('81')
+        await expect(page.locator('#gradeScore')).to_have_value('8.1')
         await finished(context, state, 'malformed save acknowledgement requires GET before another write')
 
         # Old responses from a different student must never overwrite the editor
@@ -295,12 +332,12 @@ async def main():
         await open_editor(page)
         await state['capture_get_started'].wait()
         state['capture_get_gate'] = None
-        await page.locator('.grade-open').nth(1).click()
+        await open_student(page, 1)
         await editor_ready(page)
-        await expect(page.locator('#gradePublished')).to_have_text('Publicada: 88 / 100')
+        await expect(page.locator('#gradePublished')).to_have_text('Publicada: 8.8 / 10')
         gate.set()
         await page.wait_for_timeout(100)
-        await expect(page.locator('#gradePublished')).to_have_text('Publicada: 88 / 100')
+        await expect(page.locator('#gradePublished')).to_have_text('Publicada: 8.8 / 10')
         await finished(context, state, 'switching students rejects the previous delayed GET')
 
         for close_action in ['editor', 'roster', 'course', 'hidden', 'logout']:
@@ -308,7 +345,7 @@ async def main():
             context, page, state = await fixture(browser, capture={'save_gate': gate})
             await open_editor(page)
             await editor_ready(page)
-            await set_score(page, 82)
+            await set_score(page, 8.2)
             await page.locator('#gradeSave').click()
             await state['capture_save_started'].wait()
             if close_action == 'editor':

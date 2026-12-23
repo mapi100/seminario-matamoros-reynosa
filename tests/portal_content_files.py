@@ -63,6 +63,7 @@ async def fixture(browser,role='professor',mobile=False,with_file=False):
             if 'Target page, context or browser has been closed' not in str(error):extra['errors'].append(str(error))
             await route.abort()
     await context.route(h.API+'/**',route_api)
+    if mobile:await page.locator('.learning-outline-title').click()  # En celular el índice empieza plegado.
     await expect(page.get_by_role('button',name='Nueva unidad',exact=True)).to_be_visible() if role!='student' else await expect(page.locator('#learningRoot')).to_be_visible()
     return context,page,state,data,extra
 
@@ -75,6 +76,13 @@ async def add(page,name='Tema con archivos'):
 
 async def choose(page,files):
     await page.locator('#learningDialog input[type=file]').set_input_files(files)
+
+async def open_topic(page,data):
+    # El lector sustituyó a los temas desplegables: se elige el tema en el índice.
+    title=data['course']['modules'][0]['topics'][0]['title']
+    await page.locator('.learning-outline-topic').filter(has_text=title).click()
+    await expect(page.locator('.learning-outline-topic[aria-current=page]')).to_contain_text(title)
+    await expect(page.locator('.learning-reader h2')).to_have_text(title)
 
 async def main():
     async with async_playwright() as p:
@@ -108,13 +116,13 @@ async def main():
         await done(c,state,data,x,'Storage rejection preserves the saved topic and retry dialog without treating it as account revocation')
 
         c,page,state,data,x=await fixture(browser,'student',with_file=True)
-        await page.locator('.learning-topic summary').click();await expect(page.get_by_role('button',name='Descargar Lectura.pdf',exact=True)).to_be_visible();await expect(page.locator('input[type=file]')).to_have_count(0)
+        await open_topic(page,data);await expect(page.get_by_role('button',name='Descargar Lectura.pdf',exact=True)).to_be_visible();await expect(page.locator('input[type=file]')).to_have_count(0)
         async with page.expect_download() as download_info:await page.get_by_role('button',name='Descargar Lectura.pdf',exact=True).click()
         download=await download_info.value;assert download.suggested_filename=='Lectura.pdf'
         await done(c,state,data,x,'student downloads published material through authenticated Storage API')
 
         c,page,state,data,x=await fixture(browser,with_file=True)
-        await page.locator('.learning-topic summary').click();await page.get_by_role('button',name='Editar contenido',exact=True).click();await expect(page.locator('#learningDialog .content-file-message')).to_contain_text('1 archivos')
+        await open_topic(page,data);await page.get_by_role('button',name='Editar contenido',exact=True).click();await expect(page.locator('#learningDialog .content-file-message')).to_contain_text('1 archivos')
         page.once('dialog',lambda d:d.accept());await page.get_by_role('button',name='Quitar',exact=True).click();await expect(page.locator('#learningDialog .content-file-message')).to_contain_text('Todavía no hay');assert not data['course']['modules'][0]['topics'][0]['files']
         await done(c,state,data,x,'teacher removes material with explicit confirmation')
 
