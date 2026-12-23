@@ -58,7 +58,14 @@
 .dashboard-grid { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(320px, 1fr); align-items: start; gap: 30px 46px; }
 .dashboard-card { min-width: 0; padding: 24px; border: 1px solid #eff0f3; border-radius: var(--campus-radius); background: #fff; box-shadow: 0 3px 12px #14263b04; line-height: 1.6; }
 .dashboard-card h2 { font-size: 17px; font-weight: 600; color: #30343a; margin: 0 0 14px; letter-spacing: 0; }
-.dashboard-welcome { grid-column: 1 / -1; grid-row: 1; position: relative; min-height: 214px; padding: 35px 30px 24px; margin-bottom: 14px; display: flex; flex-direction: column; justify-content: center; overflow: hidden; color: #fff; border: none; border-radius: 0; box-shadow: none; background: linear-gradient(90deg,#0f1d32b8,#132b4250),url("../images/seminario_completo.jpg") center 52% / cover; }
+.dashboard-welcome { grid-column: 1 / -1; grid-row: 1; position: relative; min-height: 214px; padding: 35px 30px 24px; margin-bottom: 14px; display: flex; flex-direction: column; justify-content: center; overflow: hidden; color: #fff; border: none; border-radius: 0; box-shadow: none; --welcome-image: linear-gradient(90deg,#17130f 34%,#17130fd0 42%,#17130f55 56%,#17130f22),url("../images/ultima_cena.jpg") right 57% / 68% auto no-repeat #17130f; background: var(--welcome-image); }
+/* En tabletas y teléfonos la pintura ocupa toda la franja. */
+@media (max-width: 1000px) {
+    .dashboard-welcome { --welcome-image: linear-gradient(90deg,#0f1d32c8,#132b4240),url("../images/ultima_cena.jpg") center 51% / cover; }
+}
+@media (max-width: 760px) {
+    .dashboard-welcome { --welcome-image: linear-gradient(90deg,#0f1d32c8,#132b4240),url("../images/ultima_cena.jpg") center 62% / cover; }
+}
 .dashboard-welcome h2 { color: #fff; font-size: clamp(25px,3vw,36px); font-weight: 500; margin: 3px 0 8px; line-height: 1.25; text-shadow: 0 2px 12px #0004; }
 .welcome-eyebrow { color: #f2d99a; font-size: 11px; font-weight: 600; letter-spacing: .14em; margin: 0 0 4px; }
 .dashboard-welcome>p:not(.welcome-eyebrow) { margin: 0; color: #f4f7fb; font-size: 14px; }

@@ -2,8 +2,7 @@
     grid-template-columns:minmax(0,1fr) minmax(280px,28.65%); gap:22px;
 }
 :is([data-portal-role=student],[data-portal-role=professor]) #workspaceHero {
-    min-height:165px; margin:0; padding:25px 34px; background-position:center 51%;
-    background-image:linear-gradient(90deg,#061936ce,#06193640),url("../images/seminario_completo.jpg");
+    min-height:165px; margin:0; padding:25px 34px;
     flex-flow:row wrap; align-content:center; justify-content:flex-start; column-gap:25px;
 }
 :is([data-portal-role=student],[data-portal-role=professor]) #workspaceHero > p { display:none; }
