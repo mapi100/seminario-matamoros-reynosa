@@ -69,3 +69,39 @@ const empty = select(load([]), 'MATERIA');
 assert.ok(empty['--course-color']);
 assert.equal(empty['--course-image'], undefined);
 console.log('PASS nombres especiales, rutas de imágenes locales y color de respaldo sin catálogo.');
+
+const list = (api, group, courses) => {
+    const elements = courses.map(() => { const values = new Map(); return { values, isConnected: true, style: { setProperty: (k, v) => values.set(k, v), removeProperty: k => values.delete(k) } }; });
+    api.PortalCourseColors.applyList(group, courses.map(([code, period], i) => ({ element: elements[i], code, period })));
+    return elements.map(element => element.values.get('--course-image'));
+};
+let moved = 0, total = 0;
+for (let person = 0; person < 400; person++) {
+    const courses = Array.from({ length: 1 + person % entries.length }, (_, i) => ['P' + person + '-' + i, i % 2 ? 'Ago-Dic 2026' : 'Ene-Jun 2027']);
+    const api = load(), images = list(api, 'student', courses);
+    assert.equal(new Set(images).size, courses.length);
+    // Mismo reparto en otra visita y en cualquier orden; el curso abierto coincide con su tarjeta.
+    assert.deepEqual(list(load(), 'student', [...courses].reverse()).reverse(), images);
+    courses.forEach(([code, period], i) => assert.equal(select(api, code, period)['--course-image'], images[i]));
+    if (courses.length === 9) courses.forEach(([code, period], i) => { total++; if (select(current, code, period)['--course-image'] !== images[i]) moved++; });
+    // Mostrar más cursos no cambia los que ya se veían.
+    const half = load(), first = courses.slice(0, Math.ceil(courses.length / 2)), shown = list(half, 'student', first);
+    const all = list(half, 'student', courses);
+    assert.deepEqual(all.slice(0, first.length), shown);
+    assert.equal(new Set(all).size, courses.length);
+}
+const many = Array.from({ length: 90 }, (_, i) => ['X' + i, 'Periodo ' + i % 6]);
+const manyImages = list(load(), 'student', many);
+for (let p = 0; p < 6; p++) assert.equal(new Set(manyImages.filter((_, i) => i % 6 === p)).size, 15);
+assert.ok(list(load(), 'teacher', Array.from({ length: 60 }, (_, i) => ['Y' + i, 'Uno'])).every(Boolean));
+assert.deepEqual(list(load([]), 'student', [['A', 'B'], ['C', 'B']]), [undefined, undefined]);
+const pair = [];
+for (let i = 0; pair.length < 2; i++) if (select(current, 'Z' + i)['--course-image'] === select(current, 'Z0')['--course-image']) pair.push(['Z' + i, 'Ago-Dic 2026']);
+const open = pair.map(([code, period]) => {
+    const api = load(), values = new Map();
+    api.PortalCourseColors.apply({ isConnected: true, style: { setProperty: (k, v) => values.set(k, v), removeProperty() {} } }, code, period);
+    const images = list(api, 'student', pair);
+    return [values.get('--course-image'), images[pair.findIndex(item => item[0] === code)]];
+});
+for (const [bannerImage, cardImage] of open) assert.equal(bannerImage, cardImage);
+console.log(`PASS sin portadas repetidas por persona; con 9 cursos cambian ${moved} de ${total}.`);

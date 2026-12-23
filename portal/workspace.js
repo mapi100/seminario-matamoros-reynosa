@@ -249,9 +249,12 @@
             }
             const needle = search.value.trim().toLocaleLowerCase("es");
             let visible = 0;
+            window.PortalCourseColors?.applyList(kind, cards.map(card => {
+                const code = card.querySelector(".subject-code,.teaching-code");
+                return { element: card, code: code?.dataset.courseSubjectCode || code?.textContent,
+                    period: card.querySelector("." + periodClass)?.textContent || "" };
+            }));
             for (const card of cards) {
-                window.PortalCourseColors?.apply(card, card.querySelector(".subject-code,.teaching-code")?.dataset.courseSubjectCode || card.querySelector(".subject-code,.teaching-code")?.textContent,
-                    card.querySelector("." + periodClass)?.textContent || "");
                 const text = ((card.querySelector("." + nameClass)?.textContent || card.textContent) + " " +
                     (card.querySelector(".subject-code,.teaching-code")?.textContent || "") + " " + (card.querySelector(".subject-code,.teaching-code")?.dataset.courseSubjectCode || "")).toLocaleLowerCase("es");
                 card.hidden = Boolean((needle && !text.includes(needle)) ||

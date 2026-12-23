@@ -19,6 +19,8 @@ RESERVED_PREFIXES = ('escudo', 'logo', 'favicon', 'apple-touch-icon')
 RESERVED_FOLDERS = {'logos', 'escudos', 'icons', 'iconos', 'favicons'}
 # Fotos del edificio: se usan en otras pantallas, pero no como portada de clase.
 NOT_COVERS = {'seminario_altura.jpg', 'seminario_completo.jpg'}
+# Otros archivos de una pintura que ya está en el catálogo (se conserva uno por pintura).
+REPEATED = {'fray.png', 'jesus_discipulos-100kb.jpg', 'jesus_discipulos-100kb.webp'}
 # Copias chicas para las tarjetas. La carpeta es generada: no guardar nada más ahí.
 THUMB_FOLDER = 'course-thumbs'
 THUMB_WIDTH = 720
@@ -79,6 +81,9 @@ def catalogue(root: Path) -> tuple[list[dict[str, str]], list[tuple[str, str]]]:
             continue
         if path.name.casefold() in NOT_COVERS:
             skipped.append((relative, 'foto del edificio'))
+            continue
+        if path.name.casefold() in REPEATED:
+            skipped.append((relative, 'misma pintura que otra portada'))
             continue
         try:
             with warnings.catch_warnings():

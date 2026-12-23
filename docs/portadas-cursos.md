@@ -31,11 +31,12 @@ La bienvenida de los seminaristas usa en celular `portal/seminario-altura-movil.
 - Se excluyen archivos ocultos, enlaces simbólicos, imágenes dañadas, transparentes por completo o de un solo color.
 - Se reservan los prefijos `escudo`, `logo`, `favicon` y `apple-touch-icon`, y las carpetas `logos`, `escudos`, `icons`, `iconos` y `favicons`.
 - Se excluyen las fotos del edificio del Seminario que figuran en `NOT_COVERS`. Se siguen usando en otras pantallas.
+- Se excluyen los archivos de `REPEATED`, que son otra copia de una pintura ya incluida. Si subes dos versiones de la misma pintura, agrega una ahí.
 - Los nombres pueden incluir espacios y acentos. El generador codifica la ruta y admite ajustes de encuadre mediante `FOCAL_POINTS`.
 
 ## Cómo se elige la portada
 
-El [selector de portadas](../portal/course-colors.js) usa el código de la materia y el periodo. La misma clase mantiene su imagen al recargar la página. Varias clases pueden compartir una foto. Al incorporar una foto, solo cambian las clases que la seleccionan. Es posible que ninguna la elija de inmediato.
+El [selector de portadas](../portal/course-colors.js) usa el código de la materia y el periodo. La misma clase mantiene su imagen al recargar la página. Una misma persona no ve la misma portada en dos de sus cursos: si dos clases prefieren la misma foto, una la conserva y la otra toma su siguiente opción libre. Por eso una clase puede mostrar portadas distintas a personas distintas. Con más cursos que fotos, solo se evita repetir dentro del mismo periodo mientras alcancen.
 
 Las imágenes se recortan para ocupar el espacio disponible sin deformarse. El color de la clase sirve de respaldo.
 

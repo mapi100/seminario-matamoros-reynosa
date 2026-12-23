@@ -47,11 +47,6 @@ window.PortalCourseImages = Object.freeze([
     "thumb": "portal/course-thumbs/fray-a28469f22a.webp"
   },
   {
-    "src": "images/fray.png",
-    "position": "50% 50%",
-    "thumb": "portal/course-thumbs/fray-478b60990d.webp"
-  },
-  {
     "src": "images/holy_trinity_rublev.jpg",
     "position": "50% 26%",
     "thumb": "portal/course-thumbs/holy-trinity-rublev-34e4fb4838.webp"
@@ -65,16 +60,6 @@ window.PortalCourseImages = Object.freeze([
     "src": "images/jesus_cordero_icon.jpg",
     "position": "50% 35%",
     "thumb": "portal/course-thumbs/jesus-cordero-icon-42c4b9c757.webp"
-  },
-  {
-    "src": "images/jesus_discipulos-100kb.jpg",
-    "position": "50% 50%",
-    "thumb": "portal/course-thumbs/jesus-discipulos-100kb-4219ae4723.webp"
-  },
-  {
-    "src": "images/jesus_discipulos-100kb.webp",
-    "position": "50% 50%",
-    "thumb": "portal/course-thumbs/jesus-discipulos-100kb-8ece0f0f7c.webp"
   },
   {
     "src": "images/jesus_discipulos.jpg",
