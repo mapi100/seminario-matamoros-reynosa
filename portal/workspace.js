@@ -54,7 +54,6 @@
         document.getElementById("welcomeTitle").textContent = "Bienvenido al Portal Escolar";
         document.getElementById("workspaceUserName").textContent = "Mi perfil";
         document.getElementById("workspaceAvatar").textContent = "SJ";
-        document.getElementById("workspaceCoursesLink").href = "#inicio";
         courseName.textContent = "";
         courseName.removeAttribute("title");
         courseName.hidden = true;
@@ -166,9 +165,6 @@
         }
         showName();
         document.getElementById("controlHome").hidden = profile.role !== "control_escolar";
-        document.getElementById("workspaceCoursesLink").href = {
-            student: "#mis-materias", professor: "#materias-asignadas", control_escolar: "#materias-asignadas"
-        }[profile.role] || "#inicio";
         window.PortalBulletins?.show(profile);
         navigate();
     }
