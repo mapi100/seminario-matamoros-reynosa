@@ -67,7 +67,7 @@ async def book(browser,rows,mobile=False,theme='light'):
   if b.lost:b.lost=False;return await route.abort()
   await route.fulfill(status=status,headers=HEADERS,json=body)
  await c.route(h.API+'/**',api)
- await p.get_by_role('button',name='Actualizar libro',exact=True).click();await expect(p.locator('.category-table tbody tr')).to_have_count(len(rows))
+ await g.reopen(p);await expect(p.locator('.category-table tbody tr')).to_have_count(len(rows))
  return c,p,s,d,b
 def cell(p,name,label):return p.get_by_role('spinbutton',name=label+' de '+next(n for n in NAMES if n.startswith(name)),exact=True)
 def tab(p,name):return p.locator('#learningCourseNav').get_by_role('link',name=name,exact=True)
@@ -140,13 +140,13 @@ async def other_exits(b):
  c,p,s,d,k=await book(b,[EMPTY]);await cell(p,'Ana','Tareas').fill('8')
  await p.get_by_role('button',name='Configurar evaluación',exact=True).click();await expect(leaving(p)).to_be_visible();await p.get_by_role('button',name='Guardar y continuar').click()
  await expect(p.locator('.category-dialog')).to_contain_text('Configurar evaluación por categorías');await expect(cell(p,'Ana','Tareas')).to_have_value('8.0');await p.keyboard.press('Escape')
- await cell(p,'Ana','Tareas').fill('9');reads=k.reads;await p.get_by_role('button',name='Actualizar libro',exact=True).click();await p.get_by_role('button',name='Actualizar sin guardar').click();await expect(cell(p,'Ana','Tareas')).to_have_value('8.0');assert k.reads==reads+1
+ await cell(p,'Ana','Tareas').fill('9');reads=k.reads;await g.reopen(p,discard=True);await expect(cell(p,'Ana','Tareas')).to_have_value('8.0');assert k.reads==reads+1
  assert await p.evaluate("()=>{const e=new Event('beforeunload',{cancelable:true});window.dispatchEvent(e);return e.defaultPrevented}") is False
  await cell(p,'Ana','Tareas').fill('9');assert await p.evaluate("()=>{const e=new Event('beforeunload',{cancelable:true});window.dispatchEvent(e);return e.defaultPrevented}")
  await cell(p,'Ana','Exámenes').fill('11');await tab(p,'Tareas').click();await p.get_by_role('button',name='Guardar y salir').click();await expect(leaving(p)).to_contain_text('Introduce notas de 0 a 10');assert len(k.writes)==1
  await p.keyboard.press('Escape');await p.locator('#logoutButton').click();await expect(leaving(p)).to_be_visible();await p.get_by_role('button',name='Seguir aquí').click();await expect(cell(p,'Ana','Exámenes')).to_have_value('11')
  await p.locator('#logoutButton').click();await p.get_by_role('button',name='Salir sin guardar').click();await expect(p.locator('#loginForm')).to_be_visible();assert len(k.writes)==1
- await done(c,s,d,'Configurar, actualizar, recargar y cerrar sesión avisan; una nota inválida no se guarda')
+ await done(c,s,d,'Configurar, volver a entrar, recargar y cerrar sesión avisan; una nota inválida no se guarda')
 
 async def failures(b):
  c,p,s,d,k=await book(b,[EMPTY]);save=p.get_by_role('button',name='Guardar borrador',exact=True);note=p.locator('.category-note')

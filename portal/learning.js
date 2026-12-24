@@ -841,9 +841,8 @@
         const actions = node("div", undefined, "learning-grade-actions");
         const saveAll = button("Guardar borradores", () => void saveGrid(false)); saveAll.id = "learningGradeSave";
         const publishAll = button("Publicar calificaciones", () => void saveGrid(true), "learning-button secondary"); publishAll.id = "learningGradePublish";
-        const refresh = button("Actualizar libro", () => { target.replaceChildren(); void renderGradebook(target, pageOffset); }, "learning-button secondary");
-        const exportButton = button("Exportar seminaristas mostrados", exportGradebook, "learning-button secondary");
-        actions.append(saveAll, publishAll, exportButton, refresh); target.append(actions);
+        const exportButton = button("Descargar en Excel", exportGradebook, "learning-button secondary");
+        actions.append(saveAll, publishAll, exportButton); target.append(actions);
         const wrapper = node("div", undefined, "learning-gradebook-scroll"); wrapper.tabIndex = 0; wrapper.setAttribute("aria-label", "Libro de calificaciones; desplázate horizontalmente para ver las tareas");
         const table = node("table", undefined, "learning-gradebook"); table.id = "learningGradebook";
         const head = node("thead"), labels = node("tr"); labels.append(node("th", "Seminarista"), node("th", "Final publicada"));
@@ -924,8 +923,7 @@
             dashboardPromise = loadDashboard();
         } catch (error) {
             if (!active || current !== generation || operation !== courseVersion || unauthorized(error)) return;
-            note(savedCount + " borradores guardados y " + publishedCount + " calificaciones publicadas. " + writeError(error) + " Actualiza el libro antes de repetir el cambio.", "error");
-            controls.forEach(element => { if (element.textContent === "Actualizar libro") element.disabled = false; });
+            note(savedCount + " borradores guardados y " + publishedCount + " calificaciones publicadas. " + writeError(error) + " Recarga la página antes de repetir el cambio.", "error");
             return;
         } finally { pendingWrites.delete("grid"); }
     }

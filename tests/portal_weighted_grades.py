@@ -6,6 +6,12 @@ import portal_learning as l
 h=l.h
 checks=0
 
+async def reopen(p,discard=False):
+    """Vuelve a leer las calificaciones al salir y entrar otra vez a la sección."""
+    nav=p.locator('#learningCourseNav');await nav.get_by_role('link',name='Tareas',exact=True).click()
+    if discard:await p.get_by_role('button',name='Salir sin guardar').click()
+    await expect(nav.get_by_role('link',name='Tareas',exact=True)).to_have_attribute('aria-current','page')
+    await nav.get_by_role('link',name='Calificaciones',exact=True).click()
 def check(name,condition=True):
     global checks
     assert condition,name
@@ -132,7 +138,7 @@ async def main():
         await expect(p.locator('.weighted-dialog')).to_contain_text('Faltan tres evaluaciones')
         await p.keyboard.press('Escape')
         w['book']['students'][0]['summary'].update(ready=True,average=79.75,coverage=100,reasons=[])
-        await p.get_by_role('button',name='Actualizar libro',exact=True).click()
+        await reopen(p)
         await expect(p.locator('.weighted-table')).to_contain_text('8.0')
         await p.get_by_role('button',name='Revisar y publicar finales',exact=True).click()
         await p.get_by_role('checkbox',name='Seleccionar a Seminarista de prueba').check()
@@ -141,7 +147,7 @@ async def main():
         await expect(p.locator('.weighted-dialog')).to_have_count(0)
         check('final review blocks pending evaluations and confirms selected students',w['writes'][-1]['p_action']=='final_publish')
         async with p.expect_download() as download:
-            await p.get_by_role('button',name='Exportar seminaristas mostrados').click()
+            await p.get_by_role('button',name='Descargar en Excel',exact=True).click()
         download=await download.value;check('grade summary CSV exports',download.suggested_filename=='promedios-clase.csv')
         await p.get_by_role('button',name='Nueva actividad',exact=True).click()
         await p.get_by_label('Tipo de actividad',exact=True).select_option('participation')
@@ -169,7 +175,7 @@ async def main():
         check('uncertain writes cannot be blindly repeated')
         await p.keyboard.press('Escape')
         w['gate']=asyncio.Event();w['started'].clear()
-        await p.get_by_role('button',name='Actualizar libro',exact=True).click()
+        await reopen(p)
         await w['started'].wait()
         await p.evaluate('location.hash="inicio"');w['gate'].set()
         await expect(p.locator('#learningRoot')).to_be_hidden()
@@ -177,7 +183,7 @@ async def main():
         await finish(c,s,d,'Control Escolar and navigation remain sound')
         c,p,s,d,w=await fixture(browser,'professor')
         w['read_status']=404
-        await p.get_by_role('button',name='Actualizar libro',exact=True).click()
+        await reopen(p)
         await expect(p.locator('#learningContent')).to_contain_text('Falta instalar la actualización de ponderaciones')
         check('missing SQL migration gives a clear installation message')
         await finish(c,s,d,'missing migration leaves authentication intact')

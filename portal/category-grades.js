@@ -9,7 +9,7 @@
     function close(force=false){if(busy&&!force)return;if(dialog){dialog.close();dialog.remove();dialog=undefined;}}
     function clear(){version++;controller?.abort();close(true);if(state?.unsaved)unsaved.release(state.unsaved);state?.target.classList.remove("category-book");state=undefined;busy=false;}
     function note(message,kind=''){if(!state)return;state.status.textContent=message;state.status.className='learning-status category-note'+(kind?' '+kind:'');}
-    function errorText(e){if(e?.code==='PT409')return 'Las notas o los porcentajes cambiaron. Cierra y actualiza el libro antes de continuar.';if(['PGRST202','42883','42P01'].includes(e?.code)||e?.message==='Acción inválida')return 'Falta instalar la actualización de captura por categorías en Supabase.';if(e?.code==='22023')return window.PortalTerms.seminarian(e.message);return 'No se confirmó la respuesta. Cierra y actualiza el libro para comprobar el resultado antes de volver a guardar.';}
+    function errorText(e){if(e?.code==='PT409')return 'Las notas o los porcentajes cambiaron. Cierra esta ventana y recarga la página antes de continuar.';if(['PGRST202','42883','42P01'].includes(e?.code)||e?.message==='Acción inválida')return 'Falta instalar la actualización de captura por categorías en Supabase.';if(e?.code==='22023')return window.PortalTerms.seminarian(e.message);return 'No se confirmó la respuesta. Cierra esta ventana y recarga la página para comprobar el resultado antes de volver a guardar.';}
     async function write(action,data){controller=new AbortController();const timer=setTimeout(()=>controller.abort(),25000);try{const r=await window.PortalAuth.getClient().rpc('portal_gradebook_write',{p_course:state.ctx.courseId,p_action:action,p_data:data}).retry(false).abortSignal(controller.signal);if(r.error)throw {...r.error,status:r.status};if(r.data?.saved!==true)throw Error('Sin confirmación');return r.data;}finally{clearTimeout(timer);}}
     function modal(title){
         close();const d=el('dialog',undefined,'learning-dialog category-dialog'),h=el('h2',title);h.id='categoryDialogTitle';d.setAttribute('aria-labelledby',h.id);d.append(h);document.body.append(d);dialog=d;
@@ -229,7 +229,7 @@
         clear();
         const keptOffset=unsaved.keptOffset('calificaciones/'+ctx.courseId);
         if(keptOffset!==undefined&&keptOffset!==ctx.offset){void ctx.refresh(keptOffset);return;}
-        target.classList.add("category-book");state={target,data,ctx,rows:[]};const heading=el('div',undefined,'weighted-toolbar');heading.append(el('h2','Calificaciones por categoría'),button('Configurar evaluación',()=>beforeSetup(configuration),true),button('Actualizar libro',()=>unsaved.leave(()=>ctx.refresh(),'actualizar')),button('Exportar seminaristas mostrados',ctx.exportCSV));
+        target.classList.add("category-book");state={target,data,ctx,rows:[]};const heading=el('div',undefined,'weighted-toolbar');heading.append(el('h2','Calificaciones por categoría'),button('Configurar evaluación',()=>beforeSetup(configuration),true),button('Descargar en Excel',ctx.exportCSV));
         const status=el('p','','learning-status category-note');status.setAttribute('role','status');state.status=status;target.replaceChildren(heading);
         const extras = state.extras = window.PortalExtraordinaryGrades.course(ctx, data.students, mark);
         if(!data.published){

@@ -15,10 +15,10 @@
     function link(label, href) { const a = el("a", label); a.href = href; return a; }
     function message(target, value, error = false) { target.textContent = value; target.className = "learning-status " + (error ? "error" : "success"); target.setAttribute("role", "status"); }
     function errorText(error) {
-        if (error?.code === "PT409") return "Los datos cambiaron. Cierra esta ventana y actualiza el libro antes de continuar.";
+        if (error?.code === "PT409") return "Los datos cambiaron. Cierra esta ventana y recarga la página antes de continuar.";
         if (error?.code === "22023" && typeof error.message === "string") return window.PortalTerms.seminarian(error.message).slice(0, 400);
         if (["PGRST202", "42883", "42P01"].includes(error?.code)) return "Falta instalar la actualización de ponderaciones en Supabase. Contacta al responsable del portal.";
-        return "No se pudo confirmar la operación. Actualiza el libro para revisar el resultado antes de intentarlo otra vez.";
+        return "No se pudo confirmar la operación. Recarga la página para revisar el resultado antes de intentarlo otra vez.";
     }
     function close(force = false) {
         if (writing && !force) return;
@@ -124,7 +124,7 @@
         if (data.draft && JSON.stringify(data.draft) !== JSON.stringify(data.published)) overview.append(text("Hay un borrador de criterios pendiente de publicación. Los seminaristas siguen viendo los criterios publicados."));
                 if (data.published && data.assignments.some(a => !data.published.items.some(i => i.id === a.id))) overview.append(text("Hay actividades nuevas por clasificar. Revisa Configurar evaluación antes de publicar finales.", "learning-status error"));
         target.append(overview);
-        const tools = el("div", null, "weighted-toolbar"); tools.append(btn("Actualizar libro", reload), btn("Exportar seminaristas mostrados", exportCSV), btn(current.quick ? "Vista de consulta" : "Captura rápida", () => { current.quick = !current.quick; target.replaceChildren(); staff(target, data); })); target.append(tools);
+        const tools = el("div", null, "weighted-toolbar"); tools.append(btn("Descargar en Excel", exportCSV), btn(current.quick ? "Vista de consulta" : "Captura rápida", () => { current.quick = !current.quick; target.replaceChildren(); staff(target, data); })); target.append(tools);
         if (current.quick) {
             tools.append(btn("Guardar borradores", () => saveGrid(false)), btn("Guardar y publicar notas", () => saveGrid(true), false));
             target.append(text("Captura las notas directamente en la tabla. Los espacios vacíos siguen pendientes. Guardar borradores conserva las notas visibles del seminarista; Guardar y publicar las actualiza."));

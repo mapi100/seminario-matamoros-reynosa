@@ -128,7 +128,7 @@
                     if (!button.isConnected || ctx.onUnauthorized(error)) return;
                     refreshNeeded = error?.code !== "22023";
                     status.className = "learning-status error";
-                    status.textContent = refreshNeeded ? "Actualiza el libro para comprobar los extraordinarios antes de seguir."
+                    status.textContent = refreshNeeded ? "Recarga la página para comprobar los extraordinarios antes de seguir."
                         : window.PortalTerms.seminarian(error.message);
                 } finally {
                     clearTimeout(timeout);

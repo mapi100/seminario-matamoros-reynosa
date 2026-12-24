@@ -4,6 +4,12 @@ from playwright.async_api import async_playwright,expect
 import portal_learning as l
 h=l.h
 codes=['tasks','exams','projects','participation'];checks=0
+async def reopen(p,discard=False):
+ """Vuelve a leer las calificaciones al salir y entrar otra vez a la sección."""
+ nav=p.locator('#learningCourseNav');await nav.get_by_role('link',name='Tareas',exact=True).click()
+ if discard:await p.get_by_role('button',name='Salir sin guardar').click()
+ await expect(nav.get_by_role('link',name='Tareas',exact=True)).to_have_attribute('aria-current','page')
+ await nav.get_by_role('link',name='Calificaciones',exact=True).click()
 async def fixture(browser,role='professor',mobile=False,theme='light',configured=False):
  c,p,s,d=await l.fixture(browser,role,mobile=mobile)
  await expect(p.locator('#panelContent')).to_be_visible()
@@ -64,6 +70,9 @@ async def main():
    await p.get_by_role('button',name='Guardar porcentajes',exact=True).click()
    await expect(p.locator('.category-table input')).to_have_count(3)
    await expect(p.locator('.category-table')).not_to_contain_text('Proyectos')
+   await expect(p.get_by_role('button',name='Actualizar libro')).to_have_count(0)
+   async with p.expect_download() as download:await p.get_by_role('button',name='Descargar en Excel',exact=True).click()
+   assert (await download.value).suggested_filename=='promedios-clase.csv'
    await expect(p.locator('#learningContent')).to_contain_text('Tareas: 30 % · Exámenes: 50 % · Participación: 20 %')
    await fill(p,{'tasks':'8'});await expect(p.locator('.category-calculated')).to_have_text('Pendiente')
    await fill(p);await expect(p.locator('.category-calculated')).to_have_text('8.9')
@@ -92,7 +101,7 @@ async def main():
   c,p,s,d,state=await fixture(b)
   state['book']['draft']={'categories':[{'code':c,'weight':w,'mode':'equal'} for c,w in zip(codes,[30,50,20,0])],'items':[]}
   state['book']['assignments']=[{'id':l.ASSIGNMENT,'title':'Actividad anterior','published':True}]
-  await p.get_by_role('button',name='Actualizar libro',exact=True).click()
+  await reopen(p)
   await expect(p.get_by_role('heading',name='Calificaciones por categoría')).to_be_visible()
   await p.get_by_role('button',name='Configurar evaluación',exact=True).click();await expect(p.locator('.category-dialog')).not_to_contain_text('agrega al menos una actividad')
   await p.keyboard.press('Escape');await done(c,s,d,'Curso con borrador y actividad anterior abre la configuración simple sin exigir actividades')
@@ -101,7 +110,7 @@ async def main():
   await fill(p);await p.get_by_role('button',name='Publicar finales').click();dialog=p.locator('.category-dialog');await dialog.locator('button[type=submit]').click()
   await expect(dialog.locator('.learning-status')).to_contain_text('cambiaron');await expect(dialog.locator('button[type=submit]')).to_be_disabled();assert len(state['writes'])==1
   await dialog.get_by_role('button',name='Cerrar y actualizar').click();await expect(dialog).to_have_count(0);await expect(p.locator('.category-note')).to_have_text('3 notas sin guardar');await expect(p.locator('.category-table input').first).to_have_value('8')
-  state['gate']=asyncio.Event();state['started'].clear();await p.get_by_role('button',name='Actualizar libro',exact=True).click();await p.get_by_role('button',name='Actualizar sin guardar').click();await state['started'].wait();await p.evaluate("location.hash='inicio'");state['gate'].set();await expect(p.locator('#learningRoot')).to_be_empty();assert len(state['writes'])==1
+  state['gate']=asyncio.Event();state['started'].clear();await reopen(p,discard=True);await state['started'].wait();await p.evaluate("location.hash='inicio'");state['gate'].set();await expect(p.locator('#learningRoot')).to_be_empty();assert len(state['writes'])==1
   await done(c,s,d,'Conflicto no se reenvía; navegar descarta respuestas tardías')
 
   c,p,s,d,state=await fixture(b,configured=True)
@@ -118,7 +127,7 @@ async def main():
    await route.fulfill(status=200,headers=headers,json={'saved':True,'items':[
     {'enrollment_id':student['enrollment_id'],'token':'e'*32,'score':70}]})
   await c.route(h.API+'/**',extra_api)
-  await p.get_by_role('button',name='Actualizar libro').click()
+  await reopen(p)
   extra=p.get_by_role('spinbutton',name='Nota del examen extraordinario de Seminarista de prueba')
   await expect(extra).to_be_visible()
   tasks=p.get_by_role('spinbutton',name='Tareas de Seminarista de prueba')
