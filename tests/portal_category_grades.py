@@ -63,19 +63,23 @@ async def main():
    await p.screenshot(path=str(h.ARTIFACTS/f'categorias-config-{theme}-{mobile}.png'))
    await p.get_by_role('button',name='Guardar porcentajes',exact=True).click()
    await expect(p.locator('.category-table input')).to_have_count(3)
-   await expect(p.locator('.category-table')).to_contain_text('No cuenta')
+   await expect(p.locator('.category-table')).not_to_contain_text('Proyectos')
+   await expect(p.locator('#learningContent')).to_contain_text('Tareas: 30 % · Exámenes: 50 % · Participación: 20 %')
    await fill(p,{'tasks':'8'});await expect(p.locator('.category-calculated')).to_have_text('Pendiente')
    await fill(p);await expect(p.locator('.category-calculated')).to_have_text('8.9')
-   await p.get_by_role('button',name='Guardar borrador',exact=True).click();await p.locator('.category-dialog').get_by_role('button',name='Guardar borrador',exact=True).click()
-   await expect(p.locator('.category-dialog')).to_have_count(0)
+   await expect(p.locator('.category-note')).to_have_text('3 notas sin guardar');await p.get_by_role('button',name='Guardar borrador',exact=True).click()
+   await expect(p.locator('.category-note')).to_contain_text('Borrador guardado');await expect(p.locator('.grade-unsaved')).to_have_count(0)
    assert state['writes'][-1]['p_data']['publish'] is False
    await expect(p.locator('.category-calculated')).to_have_text('8.9')
-   await p.get_by_role('button',name='Revisar y publicar finales',exact=True).click()
-   await p.get_by_role('spinbutton',name='Ajuste final de Seminarista de prueba').fill('9.5')
-   await p.get_by_role('textbox',name='Motivo de ajustes o correcciones (mínimo 10 caracteres si corresponde)').fill('Ajuste de cierre autorizado por el profesor')
-   await p.get_by_role('checkbox',name=re.compile('He revisado las notas seleccionadas')).check()
+   await p.get_by_role('button',name='Publicar finales',exact=True).click();dialog=p.locator('.category-dialog');publish=dialog.locator('button[type=submit]')
+   await expect(dialog).to_contain_text('Primera final: 8.9');await expect(publish).to_have_text('Publicar 1 final');await expect(publish).to_be_enabled();await expect(dialog.locator('textarea')).to_be_hidden()
+   await dialog.get_by_role('button',name='Cambiar la final de Seminarista de prueba').click();adjust=p.get_by_role('spinbutton',name='Final de Seminarista de prueba',exact=True)
+   for wrong in ['','10.1','8.55','1e0']:await adjust.fill(wrong);await expect(publish).to_be_disabled()
+   await adjust.fill('9.5');await expect(dialog).to_contain_text('Primera final: 9.5');await expect(publish).to_be_disabled()
+   await dialog.locator('textarea').fill('Muy corto');await expect(publish).to_be_disabled()
+   await dialog.locator('textarea').fill('Ajuste de cierre autorizado por el profesor');await expect(publish).to_be_enabled()
    await p.screenshot(path=str(h.ARTIFACTS/f'categorias-revision-{theme}-{mobile}.png'))
-   await p.get_by_role('button',name='Publicar finales seleccionadas').click();await expect(p.locator('.category-dialog')).to_have_count(0)
+   await publish.click();await expect(p.locator('.category-note')).to_have_text('✓ Final publicada. Ya está en la boleta.');await expect(p.locator('.category-dialog')).to_have_count(0)
    assert state['writes'][-1]['p_data']['students'][0]['override']==95
    assert state['writes'][-1]['p_data']['students'][0]['marks']=={'tasks':80,'exams':90,'participation':100}
    await expect(p.locator('.category-table')).to_contain_text('9.5')
@@ -94,9 +98,10 @@ async def main():
   await p.keyboard.press('Escape');await done(c,s,d,'Curso con borrador y actividad anterior abre la configuración simple sin exigir actividades')
 
   c,p,s,d,state=await fixture(b,configured=True);state['status']=409
-  await fill(p);await p.get_by_role('button',name='Revisar y publicar finales').click();confirm=p.get_by_role('checkbox',name=re.compile('He revisado las notas seleccionadas'));await confirm.check();await p.get_by_role('button',name='Publicar finales seleccionadas').click()
-  await expect(p.locator('.category-dialog .learning-status')).to_contain_text('cambiaron');await confirm.uncheck();await confirm.check();await expect(p.get_by_role('button',name='Publicar finales seleccionadas')).to_be_disabled();assert len(state['writes'])==1
-  await p.keyboard.press('Escape');state['gate']=asyncio.Event();state['started'].clear();await p.get_by_role('button',name='Actualizar libro',exact=True).click();await state['started'].wait();await p.evaluate("location.hash='inicio'");state['gate'].set();await expect(p.locator('#learningRoot')).to_be_empty()
+  await fill(p);await p.get_by_role('button',name='Publicar finales').click();dialog=p.locator('.category-dialog');await dialog.locator('button[type=submit]').click()
+  await expect(dialog.locator('.learning-status')).to_contain_text('cambiaron');await expect(dialog.locator('button[type=submit]')).to_be_disabled();assert len(state['writes'])==1
+  await dialog.get_by_role('button',name='Cerrar y actualizar').click();await expect(dialog).to_have_count(0);await expect(p.locator('.category-note')).to_have_text('3 notas sin guardar');await expect(p.locator('.category-table input').first).to_have_value('8')
+  state['gate']=asyncio.Event();state['started'].clear();await p.get_by_role('button',name='Actualizar libro',exact=True).click();await p.get_by_role('button',name='Actualizar sin guardar').click();await state['started'].wait();await p.evaluate("location.hash='inicio'");state['gate'].set();await expect(p.locator('#learningRoot')).to_be_empty();assert len(state['writes'])==1
   await done(c,s,d,'Conflicto no se reenvía; navegar descarta respuestas tardías')
 
   c,p,s,d,state=await fixture(b,configured=True)

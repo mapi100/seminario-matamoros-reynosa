@@ -50,6 +50,7 @@
     }
 
     function clearProfile() {
+        window.PortalUnsavedGrades?.keep();
         window.PortalPasswords?.clear();
         if (localAccess) localAccess.hidden = true;
         content.hidden = true;
@@ -85,6 +86,7 @@
 
     function goToLogin(reason) {
         window.PortalPersonalRecord?.discardDraft();
+        window.PortalUnsavedGrades?.discard();
         if (localMode && localAccess && localForm) {
             clearProfile();
             document.body.dataset.view = "acceso";
@@ -167,6 +169,7 @@
                 state.textContent = "Activo";
                 document.title = headings[result.profile.role] + " | Seminario Diocesano San José";
                 content.hidden = false;
+                window.PortalUnsavedGrades?.show(result.profile);
                 window.PortalPasswords?.show(result.profile);
                 showMessage("");
                 window.PortalEnrollmentBatch?.show(result.profile, verifyAccess);
@@ -225,7 +228,10 @@
     }
 
     logoutButton.addEventListener("click", function () {
-        if (!busy) void endSession("sesion_cerrada");
+        if (busy) return;
+        const close = () => void endSession("sesion_cerrada");
+        if (window.PortalUnsavedGrades) window.PortalUnsavedGrades.leave(close);
+        else close();
     });
     retryButton.addEventListener("click", function () {
         if (!busy) window.location.reload();
@@ -274,6 +280,7 @@
         if (localPassword) localPassword.type = "password";
         clearProfile();
         window.PortalPersonalRecord?.discardDraft();
+        window.PortalUnsavedGrades?.discard();
     });
     window.addEventListener("pageshow", function (event) {
         if (event.persisted) void verifyAccess();

@@ -10,5 +10,11 @@
         if (valid(previous) && Number(text) === Number(format(previous))) return previous;
         return Math.round(Number(text) * 10);
     }
-    window.PortalGradeScale = Object.freeze({ format, toWire, valid, minimum: 7 });
+    function describe(before, after) {
+        const next = format(after), previous = format(before);
+        if (!previous) return "Primera final: " + next;
+        if (previous === next) return "Se queda en " + next;
+        return (after > before ? "Sube" : "Baja") + " de " + previous + " a " + next;
+    }
+    window.PortalGradeScale = Object.freeze({ format, toWire, valid, describe, minimum: 7 });
 }());

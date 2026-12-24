@@ -142,7 +142,7 @@ async def main():
             c,page,state,data=await w.fixture(browser,mobile=mobile,teaching=[h.subject(1),h.subject(2)])
             await expect(page.locator('#teachingList li')).to_have_count(2)
             assert await page.evaluate('''()=>{const a=document.querySelector('#teachingSection').getBoundingClientRect(),b=document.querySelector('#controlHome').getBoundingClientRect();return a.bottom<=b.top || b.bottom<=a.top}''')
-            assert await page.locator('.teaching-card').first.evaluate('(e)=>getComputedStyle(e,"::before").backgroundImage.includes("/images/")')
+            assert await page.locator('.teaching-card').first.evaluate('(e)=>getComputedStyle(e,"::before").backgroundImage.includes("/course-thumbs/")')
             assert await page.evaluate('document.documentElement.scrollWidth<=innerWidth')
             await page.screenshot(path=str(h.ARTIFACTS/('seminario-control-sin-solapamiento-'+('movil' if mobile else 'escritorio')+'.png')),full_page=True)
             checks_label='Control home courses and administration do not overlap '+('mobile' if mobile else 'desktop')

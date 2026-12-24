@@ -19,3 +19,26 @@
 #learningContent.category-book { color:var(--theme-ink,#243447); }
 #learningContent.category-book h2 { color:var(--theme-ink,#243447); }
 #learningContent.category-book>p { color:var(--theme-muted,#52657a); }
+/* Notas escritas sin guardar y revisión de finales. */
+:is(.category-table,.school-final-scroll) input.grade-unsaved { border:2px solid var(--theme-warning,#b7791f)!important; }
+.category-book .category-note { margin:16px 0 0;padding:12px 16px;border-left:4px solid var(--theme-line,#bccbdc);background:var(--theme-raised,#f0f4f8);color:var(--theme-ink,#243447)!important; }
+.category-book .category-note:empty { display:none; }
+.category-book .category-note.pending { border-color:var(--theme-warning,#b7791f);background:var(--theme-warning-bg,#fff5e0); }
+.category-book .category-note.success { border-color:var(--theme-success,#2f7d53);background:var(--theme-success-bg,#e7f5ed); }
+.category-book .category-note.error { border-color:var(--theme-error,#91202a);background:var(--theme-error-bg,#ffe8ea); }
+.category-dialog.unsaved-dialog { width:min(560px,94vw); }
+.category-dialog.final-check { width:min(740px,94vw); }
+.category-dialog label[hidden] { display:none; }
+.final-check-groups { max-height:50vh;overflow:auto;padding:2px; }
+.final-check-groups h3 { margin:20px 0 4px;font-size:1rem; }
+.final-check-groups ul { list-style:none;margin:0;padding:0; }
+.final-check-groups li,.school-final-dialog .final-check-list li { display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 160px;gap:6px 18px;align-items:center;min-height:52px;padding:8px 0;border-bottom:1px solid var(--theme-line,#bccbdc); }
+.school-final-dialog .final-check-list { list-style:none;padding:0; }
+.school-final-dialog .final-check-list li { grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
+.final-check-actions { display:flex;gap:8px;justify-content:flex-end;align-items:center; }
+.category-dialog .final-check-actions input[type=number] { width:84px; }
+@media(max-width:600px){
+    .final-check-groups li,.school-final-dialog .final-check-list li { grid-template-columns:minmax(0,1fr) auto; }
+    .final-check-groups li strong,.school-final-dialog .final-check-list li strong { grid-column:1/-1; }
+    .unsaved-dialog .category-actions button { width:100%; }
+}

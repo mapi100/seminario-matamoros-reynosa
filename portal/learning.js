@@ -260,7 +260,10 @@
         const navigation = node("nav", undefined, "learning-course-nav"); navigation.id = "learningCourseNav"; navigation.setAttribute("aria-label", "Herramientas del curso");
         const status = node("p", "Consultando tu curso…", "learning-status"); status.id = "learningStatus"; status.setAttribute("role", "status"); status.setAttribute("aria-live", "polite");
         const content = node("div", undefined, "learning-course-content"); content.id = "learningContent";
-        const top = node("div", undefined, "learning-course-topbar"); top.append(back, button("Actualizar curso", () => navigate(true), "learning-button secondary compact learning-refresh"));
+        const top = node("div", undefined, "learning-course-topbar"); top.append(back, button("Actualizar curso", () => {
+            if (window.PortalUnsavedGrades) window.PortalUnsavedGrades.leave(() => navigate(true), "actualizar");
+            else navigate(true);
+        }, "learning-button secondary compact learning-refresh"));
         root.append(top, navigation, banner, status, content);
         return root;
     }

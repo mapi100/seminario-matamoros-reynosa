@@ -73,7 +73,7 @@
     }
 
     function navigate(focus = false) {
-        if (!profile) return;
+        if (!profile || window.PortalUnsavedGrades?.blocksNavigation()) return;
         window.PortalDeletion?.leave();
         window.PortalEnrollmentBatch?.leave();
         const hash = location.hash.slice(1) || "inicio";

@@ -124,9 +124,9 @@ async def main():
   await finals(page);await page.locator('#learningContent input[type=number]').nth(0).fill('9');await page.get_by_role('button',name='Revisar y publicar finales').click();await page.get_by_role('button',name='Publicar 1 final').click()
   await expect(page.locator('.school-final-dialog .control-message')).to_contain_text('cambiaron')
   await expect(page.get_by_role('button',name='Publicar 1 final')).to_be_disabled()
-  await page.keyboard.press('Escape');await expect(page.locator('#learningContent input[type=number]').nth(0)).to_have_value('')
+  await page.keyboard.press('Escape');await expect(page.locator('#learningContent input[type=number]').nth(0)).to_have_value('9.0')
   assert len(extra['writes'])==1
-  extra['gate']=asyncio.Event();extra['started'].clear();await page.get_by_role('button',name='Actualizar notas').click();await extra['started'].wait();await page.evaluate("location.hash='inicio'");extra['gate'].set()
+  extra['gate']=asyncio.Event();extra['started'].clear();await page.get_by_role('button',name='Actualizar notas').click();await page.get_by_role('button',name='Actualizar sin publicar').click();await extra['started'].wait();await page.evaluate("location.hash='inicio'");extra['gate'].set()
   await expect(page.locator('#learningRoot')).to_be_empty()
   await done(c,state,learning,'Conflicto exige releer y salir descarta notas tardías')
 
@@ -194,7 +194,7 @@ async def main():
    await expect(page.locator('.school-final-dialog')).to_have_count(0)
    await inputs.first.fill('96')
    await inputs.first.press('Enter')
-   await expect(page.locator('.school-final-review li')).to_have_text('José Ángel de prueba: Pendiente → 9.6')
+   await expect(page.locator('.school-final-review li')).to_have_text('José Ángel de prueba Primera final: 9.6')
    await page.get_by_role('button',name='Publicar 1 final',exact=True).click()
    await expect(inputs.first).to_have_value('9.6')
    assert extra['writes'][0]['p_items']==[{'enrollment_id':l.ENROLLMENT,'score':96}]

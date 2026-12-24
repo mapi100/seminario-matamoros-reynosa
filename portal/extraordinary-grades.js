@@ -27,8 +27,12 @@
         return input.value === "" ? null : scale.toWire(input.value);
     }
 
-    function course(ctx, students) {
+    function course(ctx, students, onChange = () => {}) {
         const fields = [];
+        let refreshNeeded = false;
+        const changed = field => field.input.value !==
+            (field.student.extra_score === null ? "" : scale.format(field.student.extra_score)) ||
+            !field.input.validity.valid;
         const canEdit = student => eligible(student.final_score) && tokenPattern.test(student.extra_token) &&
             scoreValid(student.extra_score);
         const available = students.some(student => Object.hasOwn(student, "extra_token"));
@@ -56,6 +60,7 @@
                 } catch {
                     hint.textContent = "Escribe una nota de 0 a 10.";
                 }
+                onChange();
             });
         }
 
@@ -75,10 +80,6 @@
             actions.append(button);
             actions.after(status);
             let saving = false;
-            let refreshNeeded = false;
-            const changed = field => field.input.value !==
-                (field.student.extra_score === null ? "" : scale.format(field.student.extra_score)) ||
-                !field.input.validity.valid;
             const sync = () => { button.disabled = saving || refreshNeeded || !fields.some(changed); };
             for (const { input } of fields) input.addEventListener("input", sync);
             sync();
@@ -138,7 +139,17 @@
             });
         }
 
-        return { available, hasEligible: students.some(canEdit), addCell, addActions };
+        function pending() {
+            return refreshNeeded ? [] : fields.filter(changed).map(({ student, input }) => [student.enrollment_id, input]);
+        }
+        function restore(id, text) {
+            const input = fields.find(field => field.student.enrollment_id === id)?.input;
+            if (!input) return;
+            input.value = text;
+            input.dispatchEvent(new Event("input"));
+        }
+
+        return { available, hasEligible: students.some(canEdit), addCell, addActions, pending, restore };
     }
 
     window.PortalExtraordinaryGrades = Object.freeze({ eligible, scoreValid, registeredScore, value, number, course });
