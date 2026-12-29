@@ -41,6 +41,7 @@
         if(kind!=="events")info.append(element("span",row.active?"Activo":"Inactivo","status-pill"+(row.active?"":" inactive")));
         if(kind==="people") {
             window.PortalAvatars?.bind(info.firstElementChild,row.id,"person",true);
+            window.PortalLastSeen?.person(info,info.querySelector("p"),row.id);
             window.PortalPasswords?.addReset(buttons,row);
         }
         if(kind==="enrollments") window.PortalAvatars?.bind(info.firstElementChild,row.person_id);

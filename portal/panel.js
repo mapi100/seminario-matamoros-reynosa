@@ -72,6 +72,7 @@
         window.PortalLearning?.clear();
         window.PortalLearningFiles?.clear();
         window.PortalWorkspace?.clear();
+        window.PortalLastSeen?.clear();
         name.textContent = "";
         role.textContent = "";
         state.textContent = "";
@@ -171,6 +172,7 @@
                 content.hidden = false;
                 window.PortalUnsavedGrades?.show(result.profile);
                 window.PortalPasswords?.show(result.profile);
+                window.PortalLastSeen?.show(result.profile);
                 showMessage("");
                 window.PortalEnrollmentBatch?.show(result.profile, verifyAccess);
                 window.PortalClassDirectory?.show(result.profile, verifyAccess);

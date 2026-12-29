@@ -127,7 +127,7 @@
         const rows=await rpc("course",{p_course:id,p_teachers:teachers,p_offset:offset});
         return {items:rows.slice(0,teachers?100:30),has_more:!teachers && rows.length>30};
     }
-    function teachers(section,id) {
+    function teachers(section,id,ready) {
         lazy(section,async ()=>{
             try {
                 const {items}=await course(id,true);
@@ -139,6 +139,7 @@
                     paint(attach(li,row.name),row.name,row);
                     return li;
                 }));
+                ready?.([...list.children].map((host,i)=>({host,name:items[i].name})));
             } catch { /* Mantener los nombres originales. */ }
         });
     }

@@ -13,6 +13,7 @@ Elige la tarea que quieres realizar. Algunas guías incluyen instrucciones de in
 - [Ficha de inscripción y matrícula](actualizacion-ficha-inscripcion.md)
 - [Archivos personales del seminarista](archivos-personales-y-boletin.md)
 - [Fotos de perfil](fotos-de-perfil.md)
+- [Última conexión](ultima-conexion.md)
 - [Apariencia del portal en Claro, Oscuro y OLED](temas-portal.md)
 
 ## Control Escolar e inscripciones

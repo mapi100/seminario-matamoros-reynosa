@@ -1,0 +1,16 @@
+/* Última conexión junto al nombre y punto verde sobre la foto. */
+.last-seen { display:inline-flex; align-items:center; gap:6px; flex:none; font-size:14px; font-weight:400; line-height:1.4; color:var(--theme-muted,#52657a); white-space:nowrap }
+.last-seen svg { width:15px; height:15px; flex:none; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round }
+:root body :is(.last-seen.online,.management-row p.last-seen.online) { color:#17693b; font-weight:600 }
+:root[data-theme-tone=dark] body :is(.last-seen.online,.management-row p.last-seen.online) { color:#7fd8a2 }
+.management-row p.last-seen { display:flex; width:fit-content; margin:6px 0 8px }
+li.has-last-seen { display:flex; align-items:center; justify-content:space-between; gap:12px }
+li.has-last-seen .avatar-name { min-width:0 }
+.is-online .avatar-name { --face:36px; position:relative }
+.management-row .is-online .avatar-name { --face:30px }
+.is-online .avatar-name::after { content:""; position:absolute; left:calc(var(--face) - 9px); top:calc(50% + var(--face)/2 - 10px);
+    width:11px; height:11px; box-sizing:content-box; border:2px solid var(--theme-card,#fff); border-radius:50%; background:#2ea862; pointer-events:none }
+@media(max-width:700px){
+    .is-online .avatar-name { --face:31px }
+}
+@media(forced-colors:active){ .is-online .avatar-name::after { background:Highlight; forced-color-adjust:none } }

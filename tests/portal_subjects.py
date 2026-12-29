@@ -109,6 +109,8 @@ async def fixture(browser, *, mobile=False, session=True, profile=None, rows=Non
         path=urlparse(request.url).path
         query=parse_qs(urlparse(request.url).query)
         headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'GET,POST,OPTIONS','Content-Type':'application/json','Access-Control-Expose-Headers':'Content-Range'}
+        if path.startswith('/rest/v1/rpc/portal_last_seen_'):
+            return await route.fulfill(status=200,headers=headers,body='[]')
         if path in ('/rest/v1/rpc/portal_avatar_read','/rest/v1/rpc/portal_avatar_course'):
             state.setdefault('avatar_reads',[]).append(path)
             return await route.fulfill(status=200,headers=headers,body='[]')

@@ -797,7 +797,8 @@
         if (directory) {
             const teachers = window.PortalCourseInstructors.render(course.instructors);
             target.append(teachers);
-            window.PortalAvatars.teachers(teachers,courseId);
+            const id = courseId;
+            window.PortalAvatars.teachers(teachers, id, entries => window.PortalLastSeen?.course(id, true, 0, entries));
         }
         const operation = courseVersion, current = generation, id = courseId;
         const list = node("ul", undefined, "learning-participants"); target.append(list); note("Consultando seminaristas…");
@@ -811,7 +812,9 @@
                 if (directory) window.PortalAvatars.participant(li,item);
                 else window.PortalAvatars?.bind(li,item.enrollment_id,"enrollment");
                 list.append(li);
+                if (!directory) window.PortalLastSeen?.enrollment(li, item.enrollment_id);
             }
+            if (directory) window.PortalLastSeen?.course(id, false, offset, data.items.map((item, index) => ({ host: list.children[index], name: item.name })));
             note("");
             const nav = node("div", undefined, "learning-pagination");
             if (offset) nav.append(button("Anterior", () => { target.replaceChildren(); void renderParticipants(target, Math.max(0, offset - 30)); }, "learning-button secondary"));
